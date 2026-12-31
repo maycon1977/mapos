@@ -7,3 +7,6 @@ Todo arquivo nativo do MapOS que precisar receber uma linha de integração deve
 | `application/controllers/Mine.php` | Carrega `custom/blindagem/bloquear_mine.php` com `file_exists()` no `__construct()` | Ativo |
 | `application/controllers/Vendas.php` | Carrega `custom/blindagem/bloquear_vendas.php` com `file_exists()` no `__construct()` | Ativo |
 | `application/views/tema/menu.php` | Carrega `custom/blindagem/ocultar_vendas.php` com `file_exists()` antes de renderizar a sidebar | Ativo |
+| `application/views/mapos/login.php` | Carrega `custom/blindagem/status_mine.php` com `file_exists()` para ocultar o link Área do cliente | Ativo |
+| `application/views/clientes/clientes.php` | Carrega `custom/blindagem/status_mine.php` com `file_exists()` para ocultar o botão de chave (/mine) | Ativo |
+| `application/views/clientes/visualizar.php` | Carrega `custom/blindagem/status_mine.php` com `file_exists()` para ocultar o botão Área do cliente | Ativo |
