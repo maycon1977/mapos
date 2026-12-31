@@ -14,4 +14,6 @@ $config['dn_modulos'] = [
     'ocultar_vendas' => true,
     'bloquear_mine'  => true,
     'renomear_os_pedido' => true,
+    'bloquear_cobrancas' => true,
+    'reordenar_menu'     => true,
 ];
