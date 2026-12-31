@@ -85,7 +85,7 @@ foreach ($layout['grupos'] as $gIdx => $grupo) {
 
         // 5. Padronizar rótulo de Clientes para "Clientes / Fornecedores"
         if ($reordenarMenu && ($url === 'clientes' || strpos($url, 'clientes/') === 0)) {
-            $item['label'] = 'Clientes / Fornecedores';
+            $item['label'] = 'Clientes e<br>Fornecedores';
         }
 
         $itensFiltrados[] = $item;
@@ -107,7 +107,7 @@ if ($reordenarMenu && $todosItens !== []) {
         if ($url === 'os' || strpos($url, 'os/') === 0 || $labelNorm === 'pedidos') {
             return 2;
         }
-        if (strpos($url, 'financeiro') !== false || strpos($url, 'lancamento') !== false || strpos($labelNorm, 'lancamento') !== false) {
+        if (strpos($url, 'Lançamentos') !== false || strpos($url, 'lancamento') !== false || strpos($labelNorm, 'lancamento') !== false) {
             return 3;
         }
         if ($url === 'clientes' || strpos($url, 'clientes/') === 0 || strpos($labelNorm, 'cliente') !== false) {
