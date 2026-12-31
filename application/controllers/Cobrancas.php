@@ -10,6 +10,12 @@ class Cobrancas extends MY_Controller
     {
         parent::__construct();
 
+        // [DOUTORNERD_HOOK] Bloqueio opcional do módulo de Cobranças (/cobrancas)
+        $dnHookCobrancas = APPPATH . 'custom/blindagem/bloquear_cobrancas.php';
+        if (file_exists($dnHookCobrancas)) {
+            include $dnHookCobrancas;
+        }
+
         $this->load->helper(['form', 'financeiro']);
         $this->load->model('cobrancas_model');
         $this->data['menuCobrancas'] = 'financeiro';
