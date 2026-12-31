@@ -10,5 +10,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 $config['dn_db_prefix'] = 'dn_';
 
 // Controle para ligar (true) ou desligar (false) módulos customizados
-// Exemplo futuro: 'nome_do_modulo' => true,
-$config['dn_modulos'] = [];
+$config['dn_modulos'] = [
+    'ocultar_vendas' => true,
+    'bloquear_mine'  => true,
+];
