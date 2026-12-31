@@ -94,31 +94,37 @@ if (file_exists($dnHookMenu)) {
       <?php } ?>
     </nav>
 
-    <?php if (! empty($layout['configuracoes_rodape'])) {
-        $cfg = $layout['configuracoes_rodape']; ?>
-      <div class="shrink-0 border-t border-border px-3 py-2">
-        <?php if (isset($cfg['itens'])) { ?>
-          <details class="group/grupo" <?= $cfg['atual'] ? 'open' : '' ?>>
-            <summary class="<?= e($classeLink) ?> cursor-pointer list-none [&::-webkit-details-marker]:hidden" title="<?= e($cfg['label']) ?>"<?= $cfg['atual'] ? ' data-atual' : '' ?>>
-              <?= icon($cfg['icon'], ['class' => 'size-5']) ?>
-              <span class="v5-rotulo flex-1 truncate"><?= e($cfg['label']) ?></span>
-              <?= icon('chevron-down', ['class' => 'v5-rotulo size-4 transition-transform group-open/grupo:rotate-180']) ?>
-            </summary>
-            <div class="v5-subitens">
-              <ul class="mt-0.5 flex flex-col gap-0.5">
-                <?php foreach ($cfg['itens'] as $filho) { ?>
-                  <li>
-                    <a href="<?= e(site_url($filho['url'])) ?>" class="<?= e($classeSublink) ?>"<?= $filho['atual'] ? ' aria-current="page"' : '' ?>><?= e($filho['label']) ?></a>
-                  </li>
-                <?php } ?>
-              </ul>
-            </div>
-          </details>
-        <?php } else { ?>
-          <a href="<?= e(site_url($cfg['url'])) ?>" class="<?= e($classeLink) ?>" title="<?= e($cfg['label']) ?>"<?= $cfg['atual'] ? ' aria-current="page"' : '' ?>>
-            <?= icon($cfg['icon'], ['class' => 'size-5']) ?>
-            <span class="v5-rotulo truncate"><?= e($cfg['label']) ?></span>
-          </a>
+    <?php
+    $dnRodapeItens = array_values(array_filter([
+        $layout['relatorios_rodape'] ?? null,
+        $layout['configuracoes_rodape'] ?? null,
+    ]));
+    if ($dnRodapeItens !== []) { ?>
+      <div class="shrink-0 border-t border-border px-3 py-2 flex flex-col gap-0.5">
+        <?php foreach ($dnRodapeItens as $rodItem) { ?>
+          <?php if (isset($rodItem['itens'])) { ?>
+            <details class="group/grupo" <?= $rodItem['atual'] ? 'open' : '' ?>>
+              <summary class="<?= e($classeLink) ?> cursor-pointer list-none [&::-webkit-details-marker]:hidden" title="<?= e($rodItem['label']) ?>"<?= $rodItem['atual'] ? ' data-atual' : '' ?>>
+                <?= icon($rodItem['icon'], ['class' => 'size-5']) ?>
+                <span class="v5-rotulo flex-1 truncate"><?= e($rodItem['label']) ?></span>
+                <?= icon('chevron-down', ['class' => 'v5-rotulo size-4 transition-transform group-open/grupo:rotate-180']) ?>
+              </summary>
+              <div class="v5-subitens">
+                <ul class="mt-0.5 flex flex-col gap-0.5">
+                  <?php foreach ($rodItem['itens'] as $filho) { ?>
+                    <li>
+                      <a href="<?= e(site_url($filho['url'])) ?>" class="<?= e($classeSublink) ?>"<?= $filho['atual'] ? ' aria-current="page"' : '' ?>><?= e($filho['label']) ?></a>
+                    </li>
+                  <?php } ?>
+                </ul>
+              </div>
+            </details>
+          <?php } else { ?>
+            <a href="<?= e(site_url($rodItem['url'])) ?>" class="<?= e($classeLink) ?>" title="<?= e($rodItem['label']) ?>"<?= $rodItem['atual'] ? ' aria-current="page"' : '' ?>>
+              <?= icon($rodItem['icon'], ['class' => 'size-5']) ?>
+              <span class="v5-rotulo truncate"><?= e($rodItem['label']) ?></span>
+            </a>
+          <?php } ?>
         <?php } ?>
       </div>
     <?php } ?>
