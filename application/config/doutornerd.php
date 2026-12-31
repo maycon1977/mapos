@@ -13,4 +13,5 @@ $config['dn_db_prefix'] = 'dn_';
 $config['dn_modulos'] = [
     'ocultar_vendas' => true,
     'bloquear_mine'  => true,
+    'renomear_os_pedido' => true,
 ];
