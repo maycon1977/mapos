@@ -20,6 +20,13 @@ $editando = $cliente !== null;
 $erroGeral = $erros['_geral'] ?? null;
 $errosDeCampo = array_diff_key($erros, ['_geral' => true]);
 
+// [DOUTORNERD_HOOK] Oculta seção e menções à "Área do cliente" se /mine estiver bloqueado
+$dnBloquearMine = false;
+$dnHookStatusMine = APPPATH . 'custom/blindagem/status_mine.php';
+if (file_exists($dnHookStatusMine)) {
+    include $dnHookStatusMine;
+}
+
 // Props do input com o valor e o erro do campo, para component('input', $campo(...)).
 $campo = static fn (string $nome, array $props) => $props + [
     'name' => $nome,
@@ -83,17 +90,23 @@ $grade = 'mt-4 grid gap-4 sm:grid-cols-2';
             <div class="<?= e($grade) ?>">
                 <?= component('input', $campo('telefone', ['label' => 'Telefone', 'type' => 'tel', 'autocomplete' => 'tel', 'attrs' => ['data-mascara' => 'telefone', 'maxlength' => 20]])) ?>
                 <?= component('input', $campo('celular', ['label' => 'Celular', 'type' => 'tel', 'autocomplete' => 'tel', 'attrs' => ['data-mascara' => 'telefone', 'maxlength' => 20]])) ?>
-                <?= component('input', $campo('email', [
+                <?php
+                $propsEmail = [
                     'label' => 'E-mail',
                     'type' => 'email',
                     'autocomplete' => 'email',
-                    'help' => 'Também é o login da área do cliente.',
                     // O type=email do navegador aceita "a@b"; o pattern exige o ponto no domínio, como o servidor.
                     'attrs' => ['maxlength' => 100, 'pattern' => '[^@\\s]+@[^@\\s]+\\.[^@\\s]+', 'data-msg-invalido' => 'Informe um e-mail válido, como nome@empresa.com.br.'],
-                ])) ?>
+                ];
+                if (! $dnBloquearMine) {
+                    $propsEmail['help'] = 'Também é o login da área do cliente.';
+                }
+                ?>
+                <?= component('input', $campo('email', $propsEmail)) ?>
             </div>
         </section>
 
+        <?php if (! $dnBloquearMine) { ?>
         <section class="<?= e($caixa) ?>" aria-labelledby="secao-acesso">
             <h2 id="secao-acesso" class="text-heading-sm text-text">Área do cliente</h2>
             <p class="mt-0.5 text-caption text-muted">Acesso do cliente para acompanhar ordens de serviço, compras e cobranças.</p>
@@ -111,6 +124,7 @@ $grade = 'mt-4 grid gap-4 sm:grid-cols-2';
                 </div>
             </div>
         </section>
+        <?php } ?>
 
         <section class="<?= e($caixa) ?>" aria-labelledby="secao-endereco">
             <h2 id="secao-endereco" class="text-heading-sm text-text">Endereço</h2>
