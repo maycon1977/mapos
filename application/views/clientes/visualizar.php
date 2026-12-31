@@ -26,6 +26,13 @@ $url = static fn (string $aba) => site_url('clientes/visualizar/' . $id) . ($aba
 $texto = static fn ($html, int $limite = 90) => mb_strimwidth(trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $html), ENT_QUOTES, 'UTF-8'))), 0, $limite, '…', 'UTF-8');
 $campos = static fn (array $itens) => array_filter($itens, static fn ($valor) => $valor !== null && $valor !== '');
 
+// [DOUTORNERD_HOOK] Verifica se o atalho "Área do cliente" está bloqueado
+$dnBloquearMine = false;
+$dnHookStatusMine = APPPATH . 'custom/blindagem/status_mine.php';
+if (file_exists($dnHookStatusMine)) {
+    include $dnHookStatusMine;
+}
+
 $endereco = trim(implode(', ', array_filter([
     trim(($cliente->rua ?? '') . ' ' . ($cliente->numero ?? '')),
     $cliente->complemento ?? '',
@@ -61,7 +68,7 @@ $secoes = [
             <p class="text-caption text-muted"><?= e('Cliente nº ' . $id . ($cliente->documento ? ' · ' . $cliente->documento : '')) ?></p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <?php if ($cliente->email) { ?>
+            <?php if (! $dnBloquearMine && $cliente->email) { ?>
                 <?= component('button', ['label' => 'Área do cliente', 'icon' => 'key-round', 'variant' => 'ghost', 'href' => site_url('mine') . '?' . http_build_query(['e' => $cliente->email]), 'attrs' => ['target' => '_blank', 'rel' => 'noopener']]) ?>
             <?php } ?>
             <?php if ($pode['excluir']) { ?>
