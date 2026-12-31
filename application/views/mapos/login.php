@@ -28,6 +28,11 @@ if (file_exists($dnHookStatusMine)) {
     include $dnHookStatusMine;
 }
 
+// [DOUTORNERD_HOOK] Carrega logotipo isolado para o selo de autoria dos módulos
+$dnLogoPath = FCPATH . 'assets/doutornerd/img/logo-doutornerd.png';
+$dnTemLogo = file_exists($dnLogoPath);
+$dnLogoUrl = base_url('assets/doutornerd/img/logo-doutornerd.png');
+
 $entrada = [
     'titulo' => 'Entrar',
 ];
@@ -93,6 +98,19 @@ include APPPATH . 'views/entrada/inicio.php';
                     'attrs' => ['data-rotulo-carregando' => 'Entrando…'],
                 ]) ?>
             </form>
+
+            <div class="mt-6 flex flex-col items-center gap-2 border-t border-hairline-violet pt-5 text-center">
+                <?php if ($dnTemLogo) { ?>
+                    <a href="https://doutornerd.com.br" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                        <img src="<?= e($dnLogoUrl) ?>" alt="DoutorNerd" style="max-height: 28px; width: auto; height: auto;" class="object-contain opacity-90 transition-opacity hover:opacity-100">
+                    </a>
+                <?php } ?>
+                <p class="text-caption text-on-dark-muted leading-relaxed">
+                    Base open-source <span class="font-medium text-on-dark">Map-OS</span> (MIT)<br>
+                    Módulos e customizações por
+                    <a href="https://doutornerd.com.br" target="_blank" rel="noopener noreferrer" class="font-semibold text-accent-lime hover:underline">DoutorNerd</a>
+                </p>
+            </div>
         </section>
     </main>
 <?php include APPPATH . 'views/entrada/fim.php'; ?>
