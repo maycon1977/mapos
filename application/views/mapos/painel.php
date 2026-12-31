@@ -251,9 +251,9 @@ if ($pode['os']) {
         </section>
     <?php } ?>
 
-    <div class="grid gap-4 2xl:grid-cols-2">
+    <div class="grid gap-4">
         <?php if ($pode['os']) { ?>
-            <section class="<?= e($caixa) ?> min-w-0 <?= $dnMostrarVendas ? '' : '2xl:col-span-2' ?>" aria-labelledby="titulo-lista-os">
+            <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-os">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 id="titulo-lista-os" class="text-heading-sm text-text"><?= e($dnTermoPlural) ?></h2>
                     <?= component('button', ['label' => $dnRenomearOsPedido ? 'Ver todos' : 'Ver todas', 'variant' => 'ghost', 'size' => 'sm', 'href' => site_url('os')]) ?>
