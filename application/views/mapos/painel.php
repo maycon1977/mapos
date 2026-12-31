@@ -115,50 +115,50 @@ if ($pode['os']) {
 }
 ?>
 <style>
-  .dn-painel-grid-2-1 {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-    width: 100%;
-    box-sizing: border-box;
+  #dn-painel-root .dn-painel-grid-2-1 {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 1rem !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
   }
-  .dn-painel-col-stack {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 1fr 1fr;
-    gap: 1rem;
-    min-width: 0;
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
+  #dn-painel-root .dn-painel-col-stack {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 1fr 1fr !important;
+    gap: 1rem !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
   }
-  .dn-painel-col-fill {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    min-width: 0;
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
+  #dn-painel-root .dn-painel-col-fill {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
   }
-  .dn-painel-col-stack > *,
-  .dn-painel-col-fill > *,
-  .dn-kpi-fill {
-    min-width: 0;
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
+  #dn-painel-root .dn-painel-col-stack > *,
+  #dn-painel-root .dn-painel-col-fill > *,
+  #dn-painel-root .dn-kpi-fill {
+    min-width: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
   }
   @media (min-width: 768px) {
-    .dn-painel-grid-2-1 {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-      align-items: stretch;
+    #dn-painel-root .dn-painel-grid-2-1 {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) !important;
+      align-items: stretch !important;
     }
-    .dn-painel-grid-full {
-      grid-column: 1 / -1;
+    #dn-painel-root .dn-painel-grid-full {
+      grid-column: 1 / -1 !important;
     }
   }
 </style>
-<div class="flex flex-col gap-4 pt-2 pb-8" <?= js_module('painel/painel') ?>>
+<div id="dn-painel-root" class="flex flex-col gap-4 pt-2 pb-8" <?= js_module('painel/painel') ?>>
     <header class="flex flex-wrap items-start justify-between gap-3">
         <div>
             <h1 class="font-display text-heading-xl text-text">Painel</h1>
