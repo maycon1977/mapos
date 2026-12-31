@@ -1,110 +1,50 @@
 <?php
 /**
- * View isolada de módulo desativado/bloqueado
+ * View isolada de módulo desativado/bloqueado — integrada ao design do MapOS 6
  * @author DoutorNerd (https://doutornerd.com.br)
  */
 defined('BASEPATH') or exit('No direct script access allowed');
 
+$raiz = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/') . '/';
+$codigo = isset($dn_codigo_bloqueio) ? $dn_codigo_bloqueio : '404';
 $titulo = isset($dn_titulo_bloqueio) ? $dn_titulo_bloqueio : 'Módulo Indisponível';
-$mensagem = isset($dn_mensagem_bloqueio) ? $dn_mensagem_bloqueio : 'Este recurso não está habilitado nesta instalação do sistema.';
-$voltarUrl = function_exists('site_url') ? site_url() : 'https://pressaorio.com.br/mapos/';
+$texto = isset($dn_mensagem_bloqueio) ? $dn_mensagem_bloqueio : 'Este recurso não está habilitado nesta instalação do sistema.';
 
 // Carrega o logotipo do DoutorNerd apenas se o arquivo existir em assets/doutornerd/img/
 $logoPath = FCPATH . 'assets/doutornerd/img/logo-doutornerd.png';
 $temLogo = file_exists($logoPath);
-$logoUrl = function_exists('base_url') ? base_url('assets/doutornerd/img/logo-doutornerd.png') : 'https://pressaorio.com.br/mapos/assets/doutornerd/img/logo-doutornerd.png';
-?>
-<!DOCTYPE html>
-<html lang="pt-br">
+$logoUrl = $raiz . 'assets/doutornerd/img/logo-doutornerd.png';
+?><!DOCTYPE html>
+<html lang="pt-br" data-tema-modo="sistema">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8') ?> — DoutorNerd</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background: #0f172a;
-            color: #e2e8f0;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-        }
-        .card {
-            background: #1e293b;
-            border: 1px solid #334155;
-            border-radius: 16px;
-            max-width: 440px;
-            width: 100%;
-            padding: 36px 32px;
-            text-align: center;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
-        }
-        .logo {
-            max-height: 44px;
-            width: auto;
-            margin-bottom: 18px;
-        }
-        .badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 56px;
-            height: 56px;
-            border-radius: 14px;
-            background: rgba(249, 115, 22, 0.15);
-            color: #f97316;
-            font-size: 24px;
-            font-weight: 700;
-            margin-bottom: 20px;
-        }
-        h1 { font-size: 1.35rem; color: #f8fafc; margin-bottom: 10px; }
-        p { font-size: 0.95rem; color: #94a3b8; line-height: 1.5; margin-bottom: 28px; }
-        a.btn {
-            display: inline-block;
-            background: #f97316;
-            color: #ffffff;
-            text-decoration: none;
-            font-weight: 600;
-            font-size: 0.95rem;
-            padding: 12px 24px;
-            border-radius: 10px;
-            transition: background 0.15s ease;
-        }
-        a.btn:hover { background: #ea580c; }
-        .rodape {
-            margin-top: 26px;
-            padding-top: 16px;
-            border-top: 1px solid #334155;
-            font-size: 0.78rem;
-            color: #64748b;
-            line-height: 1.6;
-        }
-        .rodape a {
-            color: #f97316;
-            text-decoration: none;
-            font-weight: 600;
-        }
-        .rodape a:hover { text-decoration: underline; }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title><?= htmlspecialchars($titulo . ' — Sistema DoutorNerd', ENT_QUOTES, 'UTF-8') ?></title>
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars($raiz . 'assets/img/favicon.png', ENT_QUOTES, 'UTF-8') ?>">
+    <script src="<?= htmlspecialchars($raiz . 'assets/js/tema.js', ENT_QUOTES, 'UTF-8') ?>"></script>
+    <link rel="stylesheet" href="<?= htmlspecialchars($raiz . 'assets/dist/app.css', ENT_QUOTES, 'UTF-8') ?>">
 </head>
-<body>
-    <div class="card">
+
+<body class="min-h-screen bg-bg text-text">
+    <main class="mx-auto flex min-h-screen w-full max-w-xl flex-col items-start justify-center gap-4 px-6 py-12">
         <?php if ($temLogo) { ?>
-            <img src="<?= htmlspecialchars($logoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="DoutorNerd" class="logo">
-        <?php } else { ?>
-            <div class="badge">404</div>
+            <img src="<?= htmlspecialchars($logoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="DoutorNerd" style="max-height: 44px; width: auto; height: auto;" class="mb-2 object-contain">
         <?php } ?>
-        <h1><?= htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8') ?></h1>
-        <p><?= htmlspecialchars($mensagem, ENT_QUOTES, 'UTF-8') ?></p>
-        <a href="<?= htmlspecialchars($voltarUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn">Voltar ao Painel</a>
-        <div class="rodape">
+
+        <p class="font-display text-display-large font-medium text-primary-strong" aria-hidden="true"><?= htmlspecialchars($codigo, ENT_QUOTES, 'UTF-8') ?></p>
+        <h1 class="font-display text-heading-xl text-text"><?= htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8') ?></h1>
+        <p class="text-body-lg text-muted"><?= htmlspecialchars($texto, ENT_QUOTES, 'UTF-8') ?></p>
+
+        <a href="<?= htmlspecialchars($raiz, ENT_QUOTES, 'UTF-8') ?>" class="mt-2 inline-flex h-10 items-center justify-center gap-2 rounded-md border border-transparent bg-primary px-4 text-button-cap whitespace-nowrap text-on-primary uppercase hover:bg-primary-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:h-11">Voltar ao início</a>
+
+        <p class="mt-6 border-t border-border pt-4 text-caption text-muted w-full">
             Módulos e customizações por
-            <a href="https://doutornerd.com.br" target="_blank" rel="noopener noreferrer">DoutorNerd</a><br>
-            Sobre a base open-source MapOS (MIT)
-        </div>
-    </div>
+            <a href="https://doutornerd.com.br" target="_blank" rel="noopener noreferrer" class="font-semibold text-primary-strong hover:underline">DoutorNerd</a>
+            &middot; Sobre a base open-source Map-OS (MIT)
+        </p>
+    </main>
 </body>
+
 </html>
