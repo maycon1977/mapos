@@ -32,6 +32,7 @@ $normalizar = static function (string $texto): string {
 };
 
 $todosItens = [];
+$layout['configuracoes_rodape'] = null;
 
 foreach ($layout['grupos'] as $gIdx => $grupo) {
     if (! isset($grupo['itens']) || ! is_array($grupo['itens'])) {
@@ -54,7 +55,7 @@ foreach ($layout['grupos'] as $gIdx => $grupo) {
             continue;
         }
 
-        // 3. Filtrar e renomear subitens (ex.: dentro de Relatórios)
+        // 3. Filtrar, renomear e ordenar subitens de Relatórios
         if (isset($item['itens']) && is_array($item['itens'])) {
             $subFiltrados = [];
             foreach ($item['itens'] as $sub) {
@@ -75,6 +76,22 @@ foreach ($layout['grupos'] as $gIdx => $grupo) {
                 }
                 $subFiltrados[] = $sub;
             }
+
+            if (strpos($labelNorm, 'relatorio') !== false) {
+                $ordemSub = static function (array $sub) use ($normalizar): int {
+                    $sNorm = $normalizar((string) ($sub['label'] ?? ''));
+                    if (strpos($sNorm, 'financeiro') !== false) return 1;
+                    if (strpos($sNorm, 'pedido') !== false || $sNorm === 'os') return 2;
+                    if (strpos($sNorm, 'cliente') !== false) return 3;
+                    if (strpos($sNorm, 'produto') !== false) return 4;
+                    if (strpos($sNorm, 'servico') !== false) return 5;
+                    if (strpos($sNorm, 'sku') !== false) return 6;
+                    if (strpos($sNorm, 'receita') !== false || strpos($sNorm, 'mei') !== false) return 7;
+                    return 99;
+                };
+                usort($subFiltrados, static fn ($a, $b) => $ordemSub($a) <=> $ordemSub($b));
+            }
+
             $item['itens'] = $subFiltrados;
         }
 
@@ -83,9 +100,18 @@ foreach ($layout['grupos'] as $gIdx => $grupo) {
             $item['label'] = 'Pedidos';
         }
 
-        // 5. Padronizar rótulo de Clientes para "Clientes / Fornecedores"
-        if ($reordenarMenu && ($url === 'clientes' || strpos($url, 'clientes/') === 0)) {
-            $item['label'] = 'Clientes e Fornecedores';
+        // 5. Quebra de linha em "Clientes e Fornecedores" e "Termos de Garantias"
+        if ($url === 'clientes' || strpos($url, 'clientes/') === 0) {
+            $item['label'] = "Clientes e\nFornecedores";
+        }
+        if (strpos($url, 'garantia') !== false || strpos($labelNorm, 'garantia') !== false) {
+            $item['label'] = "Termos de\nGarantias";
+        }
+
+        // 6. Separar "Configurações" para fixar acima do usuário logado
+        if (strpos($labelNorm, 'configurac') !== false) {
+            $layout['configuracoes_rodape'] = $item;
+            continue;
         }
 
         $itensFiltrados[] = $item;
@@ -95,42 +121,21 @@ foreach ($layout['grupos'] as $gIdx => $grupo) {
     $layout['grupos'][$gIdx]['itens'] = $itensFiltrados;
 }
 
-// 6. Reordenar todo o menu na sequência definida
+// 7. Reordenar o menu principal na sequência exata
 if ($reordenarMenu && $todosItens !== []) {
     $ordemPrioridade = static function (array $item) use ($normalizar): int {
         $url = isset($item['url']) ? trim(strtolower((string) $item['url']), '/') : '';
         $labelNorm = $normalizar((string) ($item['label'] ?? ''));
 
-        if ($url === '' || $url === 'mapos' || $labelNorm === 'inicio') {
-            return 1;
-        }
-        if ($url === 'os' || strpos($url, 'os/') === 0 || $labelNorm === 'pedidos') {
-            return 2;
-        }
-        if (strpos($url, 'Lançamentos') !== false || strpos($url, 'lancamento') !== false || strpos($labelNorm, 'lancamento') !== false) {
-            return 3;
-        }
-        if ($url === 'clientes' || strpos($url, 'clientes/') === 0 || strpos($labelNorm, 'cliente') !== false) {
-            return 4;
-        }
-        if ($url === 'produtos' || strpos($url, 'produtos/') === 0 || $labelNorm === 'produtos') {
-            return 5;
-        }
-        if ($url === 'servicos' || strpos($url, 'servicos/') === 0 || $labelNorm === 'servicos') {
-            return 6;
-        }
-        if (strpos($labelNorm, 'relatorio') !== false) {
-            return 7;
-        }
-        if (strpos($url, 'garantia') !== false || strpos($labelNorm, 'garantia') !== false) {
-            return 8;
-        }
-        if ($url === 'arquivos' || strpos($url, 'arquivos/') === 0 || $labelNorm === 'arquivos') {
-            return 9;
-        }
-        if (strpos($labelNorm, 'configurac') !== false) {
-            return 10;
-        }
+        if ($url === '' || $url === 'mapos' || $labelNorm === 'inicio') return 1;
+        if (strpos($url, 'financeiro') !== false || strpos($url, 'lancamento') !== false || strpos($labelNorm, 'lancamento') !== false) return 2;
+        if ($url === 'os' || strpos($url, 'os/') === 0 || $labelNorm === 'pedidos') return 3;
+        if ($url === 'clientes' || strpos($url, 'clientes/') === 0 || strpos($labelNorm, 'cliente') !== false) return 4;
+        if ($url === 'produtos' || strpos($url, 'produtos/') === 0 || $labelNorm === 'produtos') return 5;
+        if ($url === 'servicos' || strpos($url, 'servicos/') === 0 || $labelNorm === 'servicos') return 6;
+        if (strpos($labelNorm, 'relatorio') !== false) return 7;
+        if (strpos($url, 'garantia') !== false || strpos($labelNorm, 'garantia') !== false) return 8;
+        if ($url === 'arquivos' || strpos($url, 'arquivos/') === 0 || $labelNorm === 'arquivos') return 9;
 
         return 99;
     };
