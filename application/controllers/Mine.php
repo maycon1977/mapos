@@ -28,6 +28,13 @@ class Mine extends CI_Controller
     public function __construct()
     {
         parent::__construct();
+
+        // [DOUTORNERD_HOOK] Bloqueio opcional da Área do Cliente (/mine)
+        $dnHookMine = APPPATH . 'custom/blindagem/bloquear_mine.php';
+        if (file_exists($dnHookMine)) {
+            include $dnHookMine;
+        }
+
         $this->exigirBancoAtualizado();
         $this->load->model('Conecte_model');
         $this->load->helper(['Security_helper', 'os', 'vendas', 'financeiro', 'clientes', 'conecte']);
