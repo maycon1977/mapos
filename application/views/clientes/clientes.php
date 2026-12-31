@@ -22,6 +22,13 @@
  */
 $temFiltro = $filtros !== [];
 
+// [DOUTORNERD_HOOK] Verifica se o atalho "Área do cliente" está bloqueado
+$dnBloquearMine = false;
+$dnHookStatusMine = APPPATH . 'custom/blindagem/status_mine.php';
+if (file_exists($dnHookStatusMine)) {
+    include $dnHookStatusMine;
+}
+
 $colunas = [
     ['key' => 'idClientes', 'label' => 'Cód.', 'align' => 'right', 'nowrap' => true],
     ['label' => 'Nome', 'class' => 'min-w-40', 'render' => fn ($c) => component('link', ['label' => $c->nomeCliente, 'href' => site_url('clientes/visualizar/' . $c->idClientes), 'class' => 'font-medium'])],
@@ -36,11 +43,11 @@ $colunas = [
         'attrs' => ['title' => $c->email],
     ]) : ''],
     ['label' => 'Tipo', 'nowrap' => true, 'render' => fn ($c) => component('pill-status', $c->fornecedor ? ['label' => 'Fornecedor', 'variant' => 'info'] : ['label' => 'Cliente', 'variant' => 'neutral'])],
-    ['label' => 'Ações', 'align' => 'right', 'nowrap' => true, 'render' => function ($c) use ($pode) {
+    ['label' => 'Ações', 'align' => 'right', 'nowrap' => true, 'render' => function ($c) use ($pode, $dnBloquearMine) {
         $acoes = [
             component('button', ['label' => 'Ver ' . $c->nomeCliente, 'icon' => 'eye', 'icon_only' => true, 'variant' => 'ghost', 'size' => 'sm', 'href' => site_url('clientes/visualizar/' . $c->idClientes)]),
         ];
-        if ($c->email) {
+        if (! $dnBloquearMine && $c->email) {
             $acoes[] = component('button', ['label' => 'Área do cliente de ' . $c->nomeCliente, 'icon' => 'key-round', 'icon_only' => true, 'variant' => 'ghost', 'size' => 'sm', 'href' => site_url('mine') . '?' . http_build_query(['e' => $c->email]), 'attrs' => ['target' => '_blank', 'rel' => 'noopener']]);
         }
         if ($pode['editar']) {
