@@ -18,6 +18,12 @@ class Vendas extends MY_Controller
     {
         parent::__construct();
 
+        // [DOUTORNERD_HOOK] Bloqueio opcional do módulo de Vendas (/vendas)
+        $dnHookVendas = APPPATH . 'custom/blindagem/bloquear_vendas.php';
+        if (file_exists($dnHookVendas)) {
+            include $dnHookVendas;
+        }
+
         $this->load->helper(['form', 'os', 'vendas', 'painel']);
         $this->load->model('vendas_model');
         $this->data['menuVendas'] = 'Vendas';
