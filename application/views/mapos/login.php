@@ -21,10 +21,19 @@ $saudacao = layoutSaudacao((int) date('H'));
 $versao = (string) $this->config->item('app_version');
 $subtitulo = (string) $this->config->item('app_subname');
 
+// [DOUTORNERD_HOOK] Oculta o atalho "Área do cliente" se o módulo /mine estiver bloqueado
+$dnBloquearMine = false;
+$dnHookStatusMine = APPPATH . 'custom/blindagem/status_mine.php';
+if (file_exists($dnHookStatusMine)) {
+    include $dnHookStatusMine;
+}
+
 $entrada = [
     'titulo' => 'Entrar',
-    'secundaria' => ['label' => 'Área do cliente', 'href' => site_url('mine'), 'icon' => 'circle-user'],
 ];
+if (! $dnBloquearMine) {
+    $entrada['secundaria'] = ['label' => 'Área do cliente', 'href' => site_url('mine'), 'icon' => 'circle-user'];
+}
 include APPPATH . 'views/entrada/inicio.php';
 ?>
     <main class="mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 py-6 lg:grid-cols-[1fr_26rem] lg:gap-16 lg:px-8 lg:py-12">
