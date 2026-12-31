@@ -32,6 +32,7 @@ $normalizar = static function (string $texto): string {
 };
 
 $todosItens = [];
+$layout['relatorios_rodape'] = null;
 $layout['configuracoes_rodape'] = null;
 
 foreach ($layout['grupos'] as $gIdx => $grupo) {
@@ -108,7 +109,11 @@ foreach ($layout['grupos'] as $gIdx => $grupo) {
             $item['label'] = "Termos de\nGarantias";
         }
 
-        // 6. Separar "Configurações" para fixar acima do usuário logado
+        // 6. Separar "Relatórios" e "Configurações" para fixar no rodapé, acima do usuário
+        if (strpos($labelNorm, 'relatorio') !== false) {
+            $layout['relatorios_rodape'] = $item;
+            continue;
+        }
         if (strpos($labelNorm, 'configurac') !== false) {
             $layout['configuracoes_rodape'] = $item;
             continue;
@@ -133,9 +138,8 @@ if ($reordenarMenu && $todosItens !== []) {
         if ($url === 'clientes' || strpos($url, 'clientes/') === 0 || strpos($labelNorm, 'cliente') !== false) return 4;
         if ($url === 'produtos' || strpos($url, 'produtos/') === 0 || $labelNorm === 'produtos') return 5;
         if ($url === 'servicos' || strpos($url, 'servicos/') === 0 || $labelNorm === 'servicos') return 6;
-        if (strpos($labelNorm, 'relatorio') !== false) return 7;
-        if (strpos($url, 'garantia') !== false || strpos($labelNorm, 'garantia') !== false) return 8;
-        if ($url === 'arquivos' || strpos($url, 'arquivos/') === 0 || $labelNorm === 'arquivos') return 9;
+        if (strpos($url, 'garantia') !== false || strpos($labelNorm, 'garantia') !== false) return 7;
+        if ($url === 'arquivos' || strpos($url, 'arquivos/') === 0 || $labelNorm === 'arquivos') return 8;
 
         return 99;
     };
