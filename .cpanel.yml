@@ -1,5 +1,6 @@
 ---
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/presrio/public_html/mapos/
-    - /bin/rsync -av --exclude='.git' --exclude='.env' --exclude='application/config/database.php' --exclude='application/config/config.php' --exclude='assets/anexos' --exclude='assets/arquivos' --exclude='.cpanel.yml' --exclude='install' --exclude='.htaccess' ./ $DEPLOYPATH
+    - export DEPLOYPATH=/home/SEU_USUARIO_CPANEL/public_html/mapos/
+    - /bin/rsync -rlvt --exclude='.git' --exclude='.env' --exclude='application/config/database.php' --exclude='application/config/config.php' --exclude='assets/anexos' --exclude='assets/arquivos' --exclude='.cpanel.yml' --exclude='install' --exclude='.htaccess' ./ $DEPLOYPATH
+    - /bin/chmod 755 $DEPLOYPATH
