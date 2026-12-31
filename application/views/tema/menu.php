@@ -26,10 +26,10 @@ $foco = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:ou
 $classeLink = 'relative flex h-10 items-center gap-3 rounded-md px-2.5 text-[0.9375rem] font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-text ' . $foco . ' ' . $ativo;
 $classeSublink = 'relative flex min-h-9 items-center rounded-md py-1.5 pr-2.5 pl-10.5 text-sm text-muted transition-colors hover:bg-surface-subtle hover:text-text ' . $foco . ' ' . $ativo;
 
-// [DOUTORNERD_HOOK] Oculta o item "Vendas" do menu lateral se o módulo estiver ativo
-$dnHookVendas = APPPATH . 'custom/blindagem/ocultar_vendas.php';
-if (file_exists($dnHookVendas)) {
-    include $dnHookVendas;
+// [DOUTORNERD_HOOK] Aplica customizações do menu lateral (ocultar, renomear e reordenar)
+$dnHookMenu = APPPATH . 'custom/blindagem/menu_customizado.php';
+if (file_exists($dnHookMenu)) {
+    include $dnHookMenu;
 }
 ?>
 <div class="v5-shell">
