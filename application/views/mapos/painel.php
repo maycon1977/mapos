@@ -10,7 +10,7 @@
  *   3) Pedidos por status (2/3) + Pedidos em andamento e Orçamentos empilhados (1/3, mesma altura total)
  *   4) Agenda de entregas (largura total) e Pedidos (largura total)
  *   5) Estoque baixo (largura total)
- *   No smartphone (< md), todos ficam empilhados um abaixo do outro na mesma ordem.
+ *   No smartphone (< 768px), todos ficam empilhados um abaixo do outro na mesma ordem.
  *
  * @var string              $hoje
  * @var array<string, bool> $pode
@@ -78,7 +78,7 @@ if ($pode['lancamentos']) {
         'sensitive' => true,
         'trend' => $saldoTrend,
         'spark' => $saldoSpark,
-        'class' => 'h-full flex flex-col justify-between',
+        'class' => 'dn-kpi-fill',
     ];
 }
 
@@ -93,7 +93,7 @@ if ($pode['os']) {
         'accent' => 'progress',
         'href' => site_url('os') . listagemQuery(['status' => 'andamento']),
         'caption' => $aguardando === 0 ? 'Nenhuma aguardando peças' : $aguardando . ' aguardando peças',
-        'class' => 'h-full flex flex-col justify-between',
+        'class' => 'dn-kpi-fill',
     ];
     $kpiOrcamentos = [
         'label' => 'Orçamentos',
@@ -102,7 +102,7 @@ if ($pode['os']) {
         'accent' => 'info',
         'href' => site_url('os') . listagemQuery(['status' => 'orcamento']),
         'caption' => 'Em orçamento ou negociação',
-        'class' => 'h-full flex flex-col justify-between',
+        'class' => 'dn-kpi-fill',
     ];
 }
 
@@ -114,6 +114,42 @@ if ($pode['os']) {
     $dadosDoModulo['os'] = $os_grafico;
 }
 ?>
+<style>
+  .dn-painel-grid-2-1 {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .dn-painel-col-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+  .dn-painel-col-stack > *,
+  .dn-painel-col-fill > *,
+  .dn-kpi-fill {
+    flex: 1 1 0%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .dn-painel-col-fill {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  @media (min-width: 768px) {
+    .dn-painel-grid-2-1 {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      align-items: stretch;
+    }
+    .dn-painel-grid-full {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
 <div class="flex flex-col gap-4 pt-2 pb-8" <?= js_module('painel/painel') ?>>
     <header class="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -164,9 +200,9 @@ if ($pode['os']) {
 
     <?php // 2) Balanço (2/3 à esquerda) + Saldo do mês (1/3 à direita, mesma altura) ?>
     <?php if ($pode['balanco'] || $kpiSaldo !== null) { ?>
-        <div class="grid gap-4 md:grid-cols-3 md:items-stretch">
+        <div class="dn-painel-grid-2-1">
             <?php if ($pode['balanco']) { ?>
-                <section class="<?= e($caixa) ?> min-w-0 <?= $kpiSaldo !== null ? 'md:col-span-2' : 'md:col-span-3' ?>" aria-labelledby="titulo-balanco">
+                <section class="<?= e($caixa) ?> min-w-0 <?= $kpiSaldo === null ? 'dn-painel-grid-full' : '' ?>" aria-labelledby="titulo-balanco">
                     <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <h2 id="titulo-balanco" class="text-heading-sm text-text"><?= e('Balanço de ' . $ano) ?></h2>
@@ -206,10 +242,8 @@ if ($pode['os']) {
             <?php } ?>
 
             <?php if ($kpiSaldo !== null) { ?>
-                <div class="min-w-0 flex flex-col <?= $pode['balanco'] ? 'md:col-span-1' : 'md:col-span-3' ?>">
-                    <div class="h-full flex-1 flex flex-col [&>*]:h-full [&>*]:flex-1">
-                        <?= component('kpi-card', $kpiSaldo) ?>
-                    </div>
+                <div class="dn-painel-col-fill <?= ! $pode['balanco'] ? 'dn-painel-grid-full' : '' ?>">
+                    <?= component('kpi-card', $kpiSaldo) ?>
                 </div>
             <?php } ?>
         </div>
@@ -217,8 +251,8 @@ if ($pode['os']) {
 
     <?php // 3) Pedidos por status (2/3 à esquerda) + Pedidos em andamento e Orçamentos empilhados (1/3 à direita) ?>
     <?php if ($pode['os']) { ?>
-        <div class="grid gap-4 md:grid-cols-3 md:items-stretch">
-            <section class="<?= e($caixa) ?> min-w-0 md:col-span-2 flex flex-col justify-between" aria-labelledby="titulo-os-status">
+        <div class="dn-painel-grid-2-1">
+            <section class="<?= e($caixa) ?> min-w-0 flex flex-col justify-between" aria-labelledby="titulo-os-status">
                 <div>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h2 id="titulo-os-status" class="text-heading-sm text-text"><?= e($dnTermoCurto . ' por status') ?></h2>
@@ -246,13 +280,9 @@ if ($pode['os']) {
                 </details>
             </section>
 
-            <div class="min-w-0 md:col-span-1 flex flex-col gap-4">
-                <div class="flex-1 flex flex-col [&>*]:h-full [&>*]:flex-1">
-                    <?= component('kpi-card', $kpiPedidosAndamento) ?>
-                </div>
-                <div class="flex-1 flex flex-col [&>*]:h-full [&>*]:flex-1">
-                    <?= component('kpi-card', $kpiOrcamentos) ?>
-                </div>
+            <div class="dn-painel-col-stack">
+                <?= component('kpi-card', $kpiPedidosAndamento) ?>
+                <?= component('kpi-card', $kpiOrcamentos) ?>
             </div>
         </div>
     <?php } ?>
