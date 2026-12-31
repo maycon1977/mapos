@@ -25,6 +25,12 @@ $ativo = 'aria-[current=page]:bg-primary-tint aria-[current=page]:font-semibold 
 $foco = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
 $classeLink = 'relative flex h-10 items-center gap-3 rounded-md px-2.5 text-[0.9375rem] font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-text ' . $foco . ' ' . $ativo;
 $classeSublink = 'relative flex min-h-9 items-center rounded-md py-1.5 pr-2.5 pl-10.5 text-sm text-muted transition-colors hover:bg-surface-subtle hover:text-text ' . $foco . ' ' . $ativo;
+
+// [DOUTORNERD_HOOK] Oculta o item "Vendas" do menu lateral se o módulo estiver ativo
+$dnHookVendas = APPPATH . 'custom/blindagem/ocultar_vendas.php';
+if (file_exists($dnHookVendas)) {
+    include $dnHookVendas;
+}
 ?>
 <div class="v5-shell">
   <div class="v5-gaveta-fundo fixed inset-0 z-40 bg-backdrop lg:hidden" data-gaveta-fechar aria-hidden="true"></div>
