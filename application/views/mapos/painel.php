@@ -117,28 +117,36 @@ if ($pode['os']) {
 <style>
   .dn-painel-grid-2-1 {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
+    width: 100%;
+    box-sizing: border-box;
   }
   .dn-painel-col-stack {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr 1fr;
     gap: 1rem;
     min-width: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+  }
+  .dn-painel-col-fill {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
   }
   .dn-painel-col-stack > *,
   .dn-painel-col-fill > *,
   .dn-kpi-fill {
-    flex: 1 1 0%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-  }
-  .dn-painel-col-fill {
-    display: flex;
-    flex-direction: column;
     min-width: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
   }
   @media (min-width: 768px) {
     .dn-painel-grid-2-1 {
