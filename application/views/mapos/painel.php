@@ -22,6 +22,25 @@
  * @var bool                 $instalador_no_servidor Pasta install/ ainda existe (aviso a quem tem cSistema)
  * @var list<string>         $avisos_sistema Migrations pendentes e .env com valores antigos (só para quem tem cSistema)
  */
+
+// [DOUTORNERD_HOOK] Lê flags de ocultação de Vendas e renomeação OS -> Pedidos
+$dnOcultarVendas = false;
+$dnRenomearOsPedido = false;
+$dnConfigFile = APPPATH . 'config/doutornerd.php';
+if (file_exists($dnConfigFile)) {
+    $this->config->load('doutornerd', true, true);
+    $dnModulos = $this->config->item('dn_modulos', 'doutornerd') ?: [];
+    $dnOcultarVendas = ! empty($dnModulos['ocultar_vendas']);
+    $dnRenomearOsPedido = ! empty($dnModulos['renomear_os_pedido']);
+}
+$dnTermoPlural = $dnRenomearOsPedido ? 'Pedidos' : 'Ordens de serviço';
+$dnTermoPluralMin = $dnRenomearOsPedido ? 'pedidos' : 'ordens de serviço';
+$dnTermoCurto = $dnRenomearOsPedido ? 'Pedidos' : 'OS';
+$dnTermoSing = $dnRenomearOsPedido ? 'Pedido' : 'OS';
+$dnTermoSingArt = $dnRenomearOsPedido ? 'um pedido' : 'uma OS';
+$dnTermoNenhum = $dnRenomearOsPedido ? 'Nenhum pedido neste mês.' : 'Nenhuma OS neste mês.';
+$dnMostrarVendas = $pode['vendas'] && ! $dnOcultarVendas;
+
 $caixa = 'rounded-xl border border-border bg-surface p-4 sm:p-6';
 
 // Cor da bolinha de contagem de cada aba, na variante do status (facilita
@@ -59,7 +78,7 @@ if ($pode['os']) {
     // Etapa aguardando (na v5, "Aguardando Peças").
     $aguardando = painelSomar($os_por_status, array_map(static fn (object $s): string => $s->nome, osStatusDasEtapas('aguardando')));
     $kpis[] = [
-        'label' => 'OS em andamento',
+        'label' => $dnTermoCurto . ' em andamento',
         'value' => painelSomar($os_por_status, painelOsStatusDoGrupo('andamento')),
         'icon' => 'wrench',
         'accent' => 'progress',
@@ -75,7 +94,7 @@ if ($pode['os']) {
         'caption' => 'Em orçamento ou negociação',
     ];
 }
-if ($pode['vendas']) {
+if ($dnMostrarVendas) {
     $kpis[] = [
         'label' => 'Vendas em aberto',
         'value' => painelSomar($vendas_por_status, PAINEL_VENDAS_ABERTAS),
@@ -131,7 +150,7 @@ if ($pode['os']) {
     <?php } ?>
 
     <?php if ($kpis !== []) { ?>
-        <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div class="grid grid-cols-2 gap-4 <?= count($kpis) === 3 ? 'xl:grid-cols-3' : 'xl:grid-cols-4' ?>">
             <?php foreach ($kpis as $kpi) { ?>
                 <?= component('kpi-card', $kpi) ?>
             <?php } ?>
@@ -144,7 +163,7 @@ if ($pode['os']) {
                 <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <h2 id="titulo-agenda" class="text-heading-sm text-text">Agenda de entregas</h2>
-                        <p class="text-caption text-muted">OS pela data final. Clique numa OS para ver os detalhes.</p>
+                        <p class="text-caption text-muted"><?= e($dnTermoCurto . ' pela data final. Clique em ' . $dnTermoSingArt . ' para ver os detalhes.') ?></p>
                     </div>
                     <div class="sm:w-56">
                         <?= component('select', [
@@ -164,23 +183,23 @@ if ($pode['os']) {
 
             <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-os-status">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="titulo-os-status" class="text-heading-sm text-text">OS por status</h2>
+                    <h2 id="titulo-os-status" class="text-heading-sm text-text"><?= e($dnTermoCurto . ' por status') ?></h2>
                     <div class="flex flex-wrap items-center gap-2">
                         <?php // Mês atual ⇄ mês passado (#3037): troca a série do gráfico (mapos/painelGraficoOs).?>
-                        <div class="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="Mês do gráfico de OS" data-grafico-mes data-grafico-mes-url="<?= e(site_url('mapos/painelGraficoOs')) ?>">
+                        <div class="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="<?= e('Mês do gráfico de ' . $dnTermoCurto) ?>" data-grafico-mes data-grafico-mes-url="<?= e(site_url('mapos/painelGraficoOs')) ?>">
                             <button type="button" data-grafico-mes-opcao="atual" aria-pressed="<?= ($os_mes ?? 'atual') === 'passado' ? 'false' : 'true' ?>" class="rounded px-2.5 py-1 text-caption font-medium text-muted hover:text-text aria-pressed:bg-surface-subtle aria-pressed:font-semibold aria-pressed:text-text focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">Mês atual</button>
                             <button type="button" data-grafico-mes-opcao="passado" aria-pressed="<?= ($os_mes ?? 'atual') === 'passado' ? 'true' : 'false' ?>" class="rounded px-2.5 py-1 text-caption font-medium text-muted hover:text-text aria-pressed:bg-surface-subtle aria-pressed:font-semibold aria-pressed:text-text focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">Mês passado</button>
                         </div>
                         <?php // Qtd. ⇄ R$ (#3037): quantidade ou valor; em R$ o botão de ocultar valores desabilita o modo (painel/painel.js).?>
-                        <div class="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="Medida do gráfico de OS" data-grafico-toggle="os">
+                        <div class="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="<?= e('Medida do gráfico de ' . $dnTermoCurto) ?>" data-grafico-toggle="os">
                             <button type="button" data-grafico-modo="qtd" aria-pressed="true" class="rounded px-2.5 py-1 text-caption font-medium text-muted hover:text-text aria-pressed:bg-surface-subtle aria-pressed:font-semibold aria-pressed:text-text focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">Qtd.</button>
                             <button type="button" data-grafico-modo="valor" aria-pressed="false" class="rounded px-2.5 py-1 text-caption font-medium text-muted hover:text-text aria-pressed:bg-surface-subtle aria-pressed:font-semibold aria-pressed:text-text focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40">R$</button>
                         </div>
                     </div>
                 </div>
                 <div class="relative mx-auto mt-4 aspect-square max-w-72" data-grafico-os-area>
-                    <canvas data-grafico="os" role="img" aria-label="Gráfico de OS por status"></canvas>
-                    <p data-grafico-os-vazio hidden class="absolute inset-0 flex items-center justify-center text-center text-caption text-muted">Nenhuma OS neste mês.</p>
+                    <canvas data-grafico="os" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>"></canvas>
+                    <p data-grafico-os-vazio hidden class="absolute inset-0 flex items-center justify-center text-center text-caption text-muted"><?= e($dnTermoNenhum) ?></p>
                 </div>
                 <details class="mt-4">
                     <summary class="cursor-pointer text-caption text-muted hover:text-text">Ver como tabela</summary>
@@ -234,25 +253,25 @@ if ($pode['os']) {
 
     <div class="grid gap-4 2xl:grid-cols-2">
         <?php if ($pode['os']) { ?>
-            <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-os">
+            <section class="<?= e($caixa) ?> min-w-0 <?= $dnMostrarVendas ? '' : '2xl:col-span-2' ?>" aria-labelledby="titulo-lista-os">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="titulo-lista-os" class="text-heading-sm text-text">Ordens de serviço</h2>
-                    <?= component('button', ['label' => 'Ver todas', 'variant' => 'ghost', 'size' => 'sm', 'href' => site_url('os')]) ?>
+                    <h2 id="titulo-lista-os" class="text-heading-sm text-text"><?= e($dnTermoPlural) ?></h2>
+                    <?= component('button', ['label' => $dnRenomearOsPedido ? 'Ver todos' : 'Ver todas', 'variant' => 'ghost', 'size' => 'sm', 'href' => site_url('os')]) ?>
                 </div>
-                <div role="tablist" aria-label="Status das ordens de serviço" data-painel-abas="os" data-painel-url="<?= e(site_url('mapos/painelOs')) ?>" class="mt-3 flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none]">
+                <div role="tablist" aria-label="<?= e('Status dos ' . $dnTermoPluralMin) ?>" data-painel-abas="os" data-painel-url="<?= e(site_url('mapos/painelOs')) ?>" class="mt-3 flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none]">
                     <?php foreach (painelStatusAbas(painelAbasStatus(painelOsAbas(), painelOsCores()), $os_abas_contagem, $os_status_ativo) as $aba) { ?>
                         <button type="button" role="tab" id="aba-os-<?= e(md5($aba['status'])) ?>" aria-selected="<?= $aba['active'] ? 'true' : 'false' ?>" aria-controls="painel-lista-os" tabindex="<?= $aba['active'] ? '0' : '-1' ?>" data-painel-aba data-status="<?= e($aba['status']) ?>" class="relative inline-flex items-center gap-2 whitespace-nowrap rounded-t-md px-3.5 py-3 text-[0.9375rem] leading-tight font-medium text-muted hover:text-text aria-selected:font-semibold aria-selected:text-text after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent aria-selected:after:bg-primary focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">
                             <?= e($aba['status']) ?><span class="<?= e($contagemAbaClasse($aba['variante'])) ?>" data-painel-aba-contagem="<?= e($aba['status']) ?>"><?= e((string) $aba['count']) ?></span>
                         </button>
                     <?php } ?>
                 </div>
-                <div id="painel-lista-os" role="tabpanel" aria-label="Lista de ordens de serviço" aria-live="polite" class="mt-3 min-h-40" data-painel-lista="os">
+                <div id="painel-lista-os" role="tabpanel" aria-label="<?= e('Lista de ' . $dnTermoPluralMin) ?>" aria-live="polite" class="mt-3 min-h-40" data-painel-lista="os">
                     <?php $this->load->view('mapos/partes/painel-os', ['os_lista' => $os_lista, 'hoje' => $hoje, 'acoes_os' => $acoes_os]); ?>
                 </div>
             </section>
         <?php } ?>
 
-        <?php if ($pode['vendas']) { ?>
+        <?php if ($dnMostrarVendas) { ?>
             <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-vendas">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 id="titulo-lista-vendas" class="text-heading-sm text-text">Vendas</h2>
@@ -332,7 +351,7 @@ if ($pode['os']) {
 <?php if ($pode['os']) { ?>
     <?= component('modal', [
         'id' => 'agenda-os',
-        'title' => 'OS',
+        'title' => $dnTermoSing,
         'size' => 'md',
         // Marcação estática; os dados entram por textContent (módulo
         // painel/painel). Um pill-status por status, escondidos: o módulo
@@ -352,8 +371,8 @@ if ($pode['os']) {
         ],
         'footer' => [
             component('button', ['label' => 'Fechar', 'variant' => 'ghost', 'attrs' => ['data-modal-fechar' => true]]),
-            component('button', ['label' => 'Editar OS', 'icon' => 'pencil', 'variant' => 'outline', 'href' => site_url('os'), 'attrs' => ['data-agenda-link' => 'urlEditar', 'hidden' => true]]),
-            component('button', ['label' => 'Ver OS', 'icon' => 'eye', 'variant' => 'outline', 'href' => site_url('os'), 'attrs' => ['data-agenda-link' => 'url']]),
+            component('button', ['label' => 'Editar ' . $dnTermoSing, 'icon' => 'pencil', 'variant' => 'outline', 'href' => site_url('os'), 'attrs' => ['data-agenda-link' => 'urlEditar', 'hidden' => true]]),
+            component('button', ['label' => 'Ver ' . $dnTermoSing, 'icon' => 'eye', 'variant' => 'outline', 'href' => site_url('os'), 'attrs' => ['data-agenda-link' => 'url']]),
         ],
     ]) ?>
 <?php } ?>
