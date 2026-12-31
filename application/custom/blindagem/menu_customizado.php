@@ -18,6 +18,19 @@ $bloquearCobrancas = ! empty($dnModulos['bloquear_cobrancas']);
 $renomearOsPedido = ! empty($dnModulos['renomear_os_pedido']);
 $reordenarMenu = ! empty($dnModulos['reordenar_menu']);
 
+$normalizar = static function (string $texto): string {
+    $texto = function_exists('mb_strtolower') ? mb_strtolower(trim($texto), 'UTF-8') : strtolower(trim($texto));
+    $mapa = [
+        'á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'ä' => 'a',
+        'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e',
+        'í' => 'i', 'ì' => 'i', 'î' => 'i', 'ï' => 'i',
+        'ó' => 'o', 'ò' => 'o', 'ô' => 'o', 'õ' => 'o', 'ö' => 'o',
+        'ú' => 'u', 'ù' => 'u', 'û' => 'u', 'ü' => 'u',
+        'ç' => 'c',
+    ];
+    return strtr($texto, $mapa);
+};
+
 $todosItens = [];
 
 foreach ($layout['grupos'] as $gIdx => $grupo) {
@@ -27,17 +40,17 @@ foreach ($layout['grupos'] as $gIdx => $grupo) {
 
     $itensFiltrados = [];
     foreach ($grupo['itens'] as $item) {
-        $url = isset($item['url']) ? strtolower((string) $item['url']) : '';
+        $url = isset($item['url']) ? trim(strtolower((string) $item['url']), '/') : '';
         $label = isset($item['label']) ? trim((string) $item['label']) : '';
-        $labelLower = strtolower($label);
+        $labelNorm = $normalizar($label);
 
         // 1. Ocultar Vendas no menu principal
-        if ($ocultarVendas && ($url === 'vendas' || strpos($url, 'vendas/') === 0 || $labelLower === 'vendas')) {
+        if ($ocultarVendas && ($url === 'vendas' || strpos($url, 'vendas/') === 0 || $labelNorm === 'vendas')) {
             continue;
         }
 
         // 2. Ocultar Cobranças no menu principal
-        if ($bloquearCobrancas && ($url === 'cobrancas' || strpos($url, 'cobrancas/') === 0 || strpos($labelLower, 'cobran') !== false)) {
+        if ($bloquearCobrancas && ($url === 'cobrancas' || strpos($url, 'cobrancas/') === 0 || strpos($labelNorm, 'cobran') !== false)) {
             continue;
         }
 
@@ -45,14 +58,14 @@ foreach ($layout['grupos'] as $gIdx => $grupo) {
         if (isset($item['itens']) && is_array($item['itens'])) {
             $subFiltrados = [];
             foreach ($item['itens'] as $sub) {
-                $subUrl = isset($sub['url']) ? strtolower((string) $sub['url']) : '';
+                $subUrl = isset($sub['url']) ? trim(strtolower((string) $sub['url']), '/') : '';
                 $subLabel = isset($sub['label']) ? trim((string) $sub['label']) : '';
-                $subLabelLower = strtolower($subLabel);
+                $subLabelNorm = $normalizar($subLabel);
 
-                if ($ocultarVendas && (strpos($subUrl, 'venda') !== false || strpos($subLabelLower, 'venda') !== false)) {
+                if ($ocultarVendas && (strpos($subUrl, 'venda') !== false || strpos($subLabelNorm, 'venda') !== false)) {
                     continue;
                 }
-                if ($bloquearCobrancas && (strpos($subUrl, 'cobranca') !== false || strpos($subLabelLower, 'cobran') !== false)) {
+                if ($bloquearCobrancas && (strpos($subUrl, 'cobranca') !== false || strpos($subLabelNorm, 'cobran') !== false)) {
                     continue;
                 }
                 if ($renomearOsPedido) {
@@ -66,7 +79,7 @@ foreach ($layout['grupos'] as $gIdx => $grupo) {
         }
 
         // 4. Renomear item principal "OS / Ordens de Serviço" -> "Pedidos"
-        if ($renomearOsPedido && ($url === 'os' || strpos($url, 'os/') === 0 || $labelLower === 'os' || strpos($labelLower, 'ordens de servi') !== false)) {
+        if ($renomearOsPedido && ($url === 'os' || strpos($url, 'os/') === 0 || $labelNorm === 'os' || strpos($labelNorm, 'ordens de servi') !== false)) {
             $item['label'] = 'Pedidos';
         }
 
@@ -82,22 +95,42 @@ foreach ($layout['grupos'] as $gIdx => $grupo) {
     $layout['grupos'][$gIdx]['itens'] = $itensFiltrados;
 }
 
-// 6. Reordenar todo o menu na sequência definida pela PressãoRio
+// 6. Reordenar todo o menu na sequência definida
 if ($reordenarMenu && $todosItens !== []) {
-    $ordemPrioridade = static function (array $item): int {
-        $url = isset($item['url']) ? strtolower((string) $item['url']) : '';
-        $label = isset($item['label']) ? strtolower((string) $item['label']) : '';
+    $ordemPrioridade = static function (array $item) use ($normalizar): int {
+        $url = isset($item['url']) ? trim(strtolower((string) $item['url']), '/') : '';
+        $labelNorm = $normalizar((string) ($item['label'] ?? ''));
 
-        if ($url === '' || $url === 'mapos' || $label === 'início' || $label === 'inicio') return 1;
-        if ($url === 'os' || strpos($url, 'os/') === 0 || $label === 'pedidos') return 2;
-        if (strpos($url, 'financeiro') !== false || strpos($url, 'lancamentos') !== false || strpos($label, 'lanç') !== false || strpos($label, 'lanc') !== false) return 3;
-        if ($url === 'clientes' || strpos($url, 'clientes/') === 0 || strpos($label, 'cliente') !== false) return 4;
-        if ($url === 'produtos' || strpos($url, 'produtos/') === 0 || $label === 'produtos') return 5;
-        if ($url === 'servicos' || strpos($url, 'servicos/') === 0 || $label === 'servi') return 6;
-        if (strpos($label, 'relat') !== false) return 7;
-        if (strpos($url, 'garantia') !== false || strpos($label, 'garantia') !== false) return 8;
-        if ($url === 'arquivos' || strpos($url, 'arquivos/') === 0 || $label === 'arquivos') return 9;
-        if (strpos($label, 'config') !== false) return 10;
+        if ($url === '' || $url === 'mapos' || $labelNorm === 'inicio') {
+            return 1;
+        }
+        if ($url === 'os' || strpos($url, 'os/') === 0 || $labelNorm === 'pedidos') {
+            return 2;
+        }
+        if (strpos($url, 'financeiro') !== false || strpos($url, 'lancamento') !== false || strpos($labelNorm, 'lancamento') !== false) {
+            return 3;
+        }
+        if ($url === 'clientes' || strpos($url, 'clientes/') === 0 || strpos($labelNorm, 'cliente') !== false) {
+            return 4;
+        }
+        if ($url === 'produtos' || strpos($url, 'produtos/') === 0 || $labelNorm === 'produtos') {
+            return 5;
+        }
+        if ($url === 'servicos' || strpos($url, 'servicos/') === 0 || $labelNorm === 'servicos') {
+            return 6;
+        }
+        if (strpos($labelNorm, 'relatorio') !== false) {
+            return 7;
+        }
+        if (strpos($url, 'garantia') !== false || strpos($labelNorm, 'garantia') !== false) {
+            return 8;
+        }
+        if ($url === 'arquivos' || strpos($url, 'arquivos/') === 0 || $labelNorm === 'arquivos') {
+            return 9;
+        }
+        if (strpos($labelNorm, 'configurac') !== false) {
+            return 10;
+        }
 
         return 99;
     };
