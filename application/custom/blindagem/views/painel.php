@@ -81,7 +81,7 @@ if (! empty($pode['os'])) {
     // Subqueries de total idênticas às do Os_model::listar()
     $dnTotalProdutosSql = '(SELECT COALESCE(SUM(produtos_os.subTotal), 0) FROM produtos_os WHERE produtos_os.os_id = os.idOs)';
     $dnValorServicoSql = 'COALESCE(NULLIF(servicos_os.preco, 0), servicos.preco, 0) * COALESCE(NULLIF(servicos_os.quantidade, 0), 1)';
-    if ($this->db->field_exists('desconto', 'servicos_os') && $this->db->field_exists('desconto', 'produtos_os')) {
+    if ($this->db->field_exists('desconto', 'servicos_os') && $this->db->field_exists('produtos_os')) {
         $dnValorServicoSql = "CASE WHEN servicos_os.desconto > 0 THEN servicos_os.subTotal ELSE {$dnValorServicoSql} END";
     }
     $dnTotalServicosSql = "(SELECT COALESCE(SUM({$dnValorServicoSql}), 0)"
@@ -169,6 +169,44 @@ if (! empty($pode['balanco'])) {
     $dadosDoModulo['balanco'] = $balanco;
 }
 ?>
+<style>
+  .dn-status-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+  .dn-status-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .dn-status-rosca {
+    position: relative;
+    width: 210px;
+    height: 210px;
+    margin: 0 auto;
+    flex: 0 0 210px;
+  }
+  .dn-status-rosca svg {
+    display: block;
+    width: 210px;
+    height: 210px;
+  }
+  @media (min-width: 768px) {
+    .dn-status-layout {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .dn-status-rosca {
+      margin: 0;
+    }
+  }
+</style>
+
 <div id="dn-painel-root" class="flex flex-col gap-4 pt-2 pb-8" <?= js_module('painel/painel') ?>>
     <header class="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -209,7 +247,7 @@ if (! empty($pode['balanco'])) {
             </div>
         </section>
 
-        <?php // 2) Pedidos por status (Gráfico de rosca em SVG puro + legenda lateral com Qtd. e R$ juntos) ?>
+        <?php // 2) Pedidos por status (lista empilhada à esquerda + rosca compacta à direita) ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-os-status">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -231,11 +269,10 @@ if (! empty($pode['balanco'])) {
             <?php if ($dnTotalQtdGeral === 0) { ?>
                 <?= component('empty-state', ['title' => $dnTermoNenhum, 'message' => 'Os ' . $dnTermoPluralMin . ' ativos aparecerão aqui.', 'icon' => 'wrench', 'class' => 'mt-3 border-0']) ?>
             <?php } else {
-                $dnCirc = 2 * M_PI * 15.91549430918954; // circunferência = 100
                 $dnOffset = 25; // começa no topo (12h)
             ?>
-                <div class="mt-4 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-                    <div class="grid flex-1 gap-2 sm:grid-cols-2 md:order-1">
+                <div class="dn-status-layout">
+                    <div class="dn-status-lista">
                         <?php foreach ($dnResumoStatus as $item) { ?>
                             <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/40 px-3 py-2.5">
                                 <div class="flex min-w-0 items-center gap-2">
@@ -252,8 +289,8 @@ if (! empty($pode['balanco'])) {
                         <?php } ?>
                     </div>
 
-                    <div class="relative mx-auto aspect-square w-full max-w-[210px] shrink-0 md:order-2 md:mx-0">
-                        <svg viewBox="0 0 42 42" class="h-full w-full max-h-[210px] max-w-[210px]" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
+                    <div class="dn-status-rosca">
+                        <svg viewBox="0 0 42 42" width="210" height="210" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
                             <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-border)" stroke-width="6"></circle>
                             <?php foreach ($dnResumoStatus as $item) {
                                 if ($item['qtd'] <= 0) continue;
@@ -427,7 +464,7 @@ if (! empty($pode['balanco'])) {
             <?php if (array_sum($balanco['receitas']) + array_sum($balanco['despesas']) == 0) { ?>
                 <?= component('empty-state', ['title' => 'Nada pago em ' . $ano, 'message' => 'Os lançamentos pagos do ano aparecem aqui, mês a mês.', 'icon' => 'chart-column', 'class' => 'mt-3 border-0']) ?>
             <?php } else { ?>
-                <div class="relative mt-4 h-72" data-valor-grafico>
+                <div class="relative mt-4 h-72" style="min-height: 288px; width: 100%;" data-valor-grafico>
                     <canvas data-grafico="balanco" role="img" aria-label="<?= e('Gráfico do balanço de ' . $ano) ?>"></canvas>
                 </div>
                 <div class="sr-only"><table>
