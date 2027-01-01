@@ -414,7 +414,7 @@ if (! empty($pode['os'])) {
                                 <p class="text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($visao_geral['a_receber'])) ?></p>
                             </div>
                             <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-success-soft text-success-ink">
-                                <?= icon('arrow-down-left', ['class' => 'size-5']) ?>
+                                <?= icon('circle-dollar-sign', ['class' => 'size-5']) ?>
                             </span>
                         </div>
                     <?php } ?>
