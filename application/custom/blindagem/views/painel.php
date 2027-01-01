@@ -209,7 +209,7 @@ if (! empty($pode['balanco'])) {
             </div>
         </section>
 
-        <?php // 2) Pedidos por status (lista confortável à esquerda + rosca grande 390px com texto SVG centralizado) ?>
+        <?php // 2) Pedidos por status (lista confortável 55% à esquerda + rosca grande 390px 45% à direita) ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-os-status">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -234,17 +234,17 @@ if (! empty($pode['balanco'])) {
                 $dnOffset = 25; // começa no topo (12h)
             ?>
                 <div class="mt-4 overflow-x-auto">
-                    <table style="width: 100%; border-collapse: collapse;">
+                    <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
                         <tr>
-                            <td style="width: 48%; min-width: 340px; max-width: 560px; vertical-align: middle; padding-right: 2rem;">
+                            <td style="width: 55%; vertical-align: middle; padding-right: 2rem;">
                                 <div class="flex flex-col gap-2.5">
                                     <?php foreach ($dnResumoStatus as $item) { ?>
-                                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem;" class="rounded-lg border border-border bg-surface-subtle/40 px-4 py-3">
+                                        <div style="display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 1rem; width: 100%;" class="rounded-lg border border-border bg-surface-subtle/40 px-4 py-3">
                                             <div style="display: flex; align-items: center; gap: 0.625rem; min-width: 0;">
                                                 <span style="width: 10px; height: 10px; border-radius: 9999px; flex-shrink: 0; background-color: <?= e($item['cor']) ?>"></span>
                                                 <?= component('pill-status', ['label' => $item['status'], 'variant' => $item['variante']]) ?>
                                             </div>
-                                            <div style="text-align: right; flex-shrink: 0; min-width: 96px;" class="leading-tight tabular-nums">
+                                            <div style="text-align: right; flex-shrink: 0; white-space: nowrap;" class="leading-tight tabular-nums">
                                                 <div class="text-sm font-semibold text-text"><?= e((string) $item['qtd']) ?> <?= $item['qtd'] === 1 ? 'pedido' : 'pedidos' ?></div>
                                                 <?php if ($dnPodeVerValores) { ?>
                                                     <div class="text-caption text-muted"><?= e(dinheiro($item['valor'])) ?></div>
@@ -254,7 +254,7 @@ if (! empty($pode['balanco'])) {
                                     <?php } ?>
                                 </div>
                             </td>
-                            <td style="width: 52%; vertical-align: middle; text-align: center;">
+                            <td style="width: 45%; vertical-align: middle; text-align: center;">
                                 <svg viewBox="0 0 42 42" width="390" height="390" style="display: inline-block; width: 390px; max-width: 100%; height: auto;" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
                                     <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-border)" stroke-width="5.5"></circle>
                                     <?php foreach ($dnResumoStatus as $item) {
