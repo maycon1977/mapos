@@ -21,24 +21,10 @@ $saudacao = layoutSaudacao((int) date('H'));
 $versao = (string) $this->config->item('app_version');
 $subtitulo = (string) $this->config->item('app_subname');
 
-// [DOUTORNERD_HOOK] Oculta o atalho "Área do cliente" se o módulo /mine estiver bloqueado
-$dnBloquearMine = false;
-$dnHookStatusMine = APPPATH . 'custom/blindagem/status_mine.php';
-if (file_exists($dnHookStatusMine)) {
-    include $dnHookStatusMine;
-}
-
-// [DOUTORNERD_HOOK] Carrega logotipo isolado para o selo de autoria dos módulos
-$dnLogoPath = FCPATH . 'assets/doutornerd/img/logo-doutornerd.png';
-$dnTemLogo = file_exists($dnLogoPath);
-$dnLogoUrl = base_url('assets/doutornerd/img/logo-doutornerd.png');
-
 $entrada = [
     'titulo' => 'Entrar',
+    'secundaria' => ['label' => 'Área do cliente', 'href' => site_url('mine'), 'icon' => 'circle-user'],
 ];
-if (! $dnBloquearMine) {
-    $entrada['secundaria'] = ['label' => 'Área do cliente', 'href' => site_url('mine'), 'icon' => 'circle-user'];
-}
 include APPPATH . 'views/entrada/inicio.php';
 ?>
     <main class="mx-auto grid w-full max-w-6xl flex-1 items-center gap-8 px-4 py-6 lg:grid-cols-[1fr_26rem] lg:gap-16 lg:px-8 lg:py-12">
@@ -98,19 +84,6 @@ include APPPATH . 'views/entrada/inicio.php';
                     'attrs' => ['data-rotulo-carregando' => 'Entrando…'],
                 ]) ?>
             </form>
-
-            <div class="mt-6 flex flex-col items-center gap-2 border-t border-hairline-violet pt-5 text-center">
-                <?php if ($dnTemLogo) { ?>
-                    <a href="https://doutornerd.com.br" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                        <img src="<?= e($dnLogoUrl) ?>" alt="DoutorNerd" style="max-height: 28px; width: auto; height: auto;" class="object-contain opacity-90 transition-opacity hover:opacity-100">
-                    </a>
-                <?php } ?>
-                <p class="text-caption text-on-dark-muted leading-relaxed">
-                    Base open-source <span class="font-medium text-on-dark">Map-OS</span> (MIT)<br>
-                    Módulos e customizações por
-                    <a href="https://doutornerd.com.br" target="_blank" rel="noopener noreferrer" class="font-semibold text-accent-lime hover:underline">DoutorNerd</a>
-                </p>
-            </div>
         </section>
     </main>
 <?php include APPPATH . 'views/entrada/fim.php'; ?>
