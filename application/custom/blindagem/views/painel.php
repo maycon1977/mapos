@@ -233,8 +233,8 @@ if (! empty($pode['balanco'])) {
             <?php } else {
                 $dnOffset = 25; // começa no topo (12h)
             ?>
-                <div class="mt-4" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem;">
-                    <div class="flex flex-col gap-2" style="flex: 1 1 280px; min-width: 0;">
+                <div class="mt-4" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: center; gap: 2rem;">
+                    <div class="flex flex-col gap-2" style="min-width: 0;">
                         <?php foreach ($dnResumoStatus as $item) { ?>
                             <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/40 px-3 py-2.5">
                                 <div class="flex min-w-0 items-center gap-2">
@@ -251,8 +251,8 @@ if (! empty($pode['balanco'])) {
                         <?php } ?>
                     </div>
 
-                    <div class="relative mx-auto" style="width: 210px; height: 210px; flex: 0 0 210px;">
-                        <svg viewBox="0 0 42 42" width="210" height="210" style="display: block; width: 210px; height: 210px;" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
+                    <div style="position: relative; width: 260px; height: 260px; margin: 0 auto;">
+                        <svg viewBox="0 0 42 42" width="260" height="260" style="display: block; width: 260px; height: 260px;" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
                             <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-border)" stroke-width="6"></circle>
                             <?php foreach ($dnResumoStatus as $item) {
                                 if ($item['qtd'] <= 0) continue;
@@ -274,7 +274,7 @@ if (! empty($pode['balanco'])) {
                                 $dnOffset -= $pct;
                             } ?>
                         </svg>
-                        <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none;">
                             <span class="text-heading-lg font-bold tabular-nums text-text"><?= e((string) $dnTotalQtdGeral) ?></span>
                             <span class="text-caption text-muted"><?= $dnTotalQtdGeral === 1 ? 'ativo' : 'ativos' ?></span>
                         </div>
