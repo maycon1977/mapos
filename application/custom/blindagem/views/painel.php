@@ -6,10 +6,10 @@
  *   cálculo de total via produtos_os + servicos_os + valor_desconto) sem modificar Mapos.php.
  * - Ordem customizada DoutorNerd (todos os blocos em largura total):
  *   1) Agenda de entregas
- *   2) Pedidos por status (Qtd. + R$ juntos, todos os meses, exceto Cancelada/Faturada)
- *   3) Pedidos (aba "Todos os Pedidos" aberta por padrão, sem botão "Ver todos")
+ *   2) Pedidos por status (Gráfico Chart.js + legenda com Qtd. e R$ juntos, todos os meses, exceto Cancelada/Faturada)
+ *   3) Pedidos (aba "Todos os Pedidos" aberta por padrão, filtro instantâneo por status_id, sem botão "Ver todos")
  *   4) Lançamentos a vencer (somente permissão financeira)
- *   5) Balanço (com Saldo do mês integrado; somente permissão financeira)
+ *   5) Balanço (com faixa horizontal de Saldo do mês e A receber; somente permissão financeira)
  *   6) Estoque baixo
  *
  * @var string              $hoje
@@ -62,6 +62,12 @@ $dnTodosOsPedidos = [];
 $dnResumoStatus = [];
 $dnTotalQtdGeral = 0;
 $dnTotalValorGeral = 0.0;
+$dnOsGraficoCustom = [
+    'labels' => [],
+    'qtd' => [],
+    'valor' => [],
+    'cores' => [],
+];
 
 if (! empty($pode['os'])) {
     $dnStatusLista = osStatusLista();
@@ -71,7 +77,7 @@ if (! empty($pode['os'])) {
         $etapa = mb_strtolower(trim((string) ($st->etapa ?? '')));
         $nome = trim((string) $st->nome);
         $nomeMin = mb_strtolower($nome);
-        $dnMapaCor[$nome] = (string) ($st->cor ?? 'neutral');
+        $dnMapaCor[(int) ($st->id ?? 0)] = (string) ($st->cor ?? 'neutral');
 
         if (
             in_array($etapa, ['cancelada', 'cancelado', 'faturada', 'faturado', 'finalizada', 'finalizado'], true)
@@ -111,53 +117,80 @@ if (! empty($pode['os'])) {
     $dnQuery = $this->db->get();
     $dnTodosOsPedidos = $dnQuery ? $dnQuery->result() : [];
 
-    // Agrupa por status mantendo a ordem configurada no sistema
-    $dnPorStatus = [];
+    // Agrupa por status_id (mais seguro que comparar string com acento/espaço)
+    $dnPorStatusId = [];
     foreach ($dnTodosOsPedidos as $p) {
         $bruto = (float) ($p->totalProdutos ?? 0) + (float) ($p->totalServicos ?? 0);
         $p->totalCalculado = (float) ($p->valor_desconto ?? 0) > 0 ? (float) $p->valor_desconto : $bruto;
 
-        $stNome = trim((string) ($p->status ?? ''));
-        if (! isset($dnPorStatus[$stNome])) {
-            $dnPorStatus[$stNome] = ['qtd' => 0, 'valor' => 0.0];
+        $stId = (int) ($p->status_id ?? 0);
+        if (! isset($dnPorStatusId[$stId])) {
+            $dnPorStatusId[$stId] = ['qtd' => 0, 'valor' => 0.0, 'nome' => trim((string) ($p->status ?? 'Sem status'))];
         }
-        $dnPorStatus[$stNome]['qtd']++;
-        $dnPorStatus[$stNome]['valor'] += $p->totalCalculado;
+        $dnPorStatusId[$stId]['qtd']++;
+        $dnPorStatusId[$stId]['valor'] += $p->totalCalculado;
         $dnTotalQtdGeral++;
         $dnTotalValorGeral += $p->totalCalculado;
     }
 
     // Monta resumo ordenado pelas etapas do sistema (colocando "Aguarda Aprovação" / Orçamento na sequência natural)
     foreach ($dnStatusLista as $st) {
+        $stId = (int) ($st->id ?? 0);
         $stNome = trim((string) $st->nome);
-        if (in_array($stNome, $dnStatusNomesExcluidos, true)) {
+        if (in_array($stId, $dnStatusIdsExcluidos, true) || in_array($stNome, $dnStatusNomesExcluidos, true)) {
             continue;
         }
-        $qtd = $dnPorStatus[$stNome]['qtd'] ?? 0;
-        $val = $dnPorStatus[$stNome]['valor'] ?? 0.0;
+        $qtd = $dnPorStatusId[$stId]['qtd'] ?? 0;
+        $val = $dnPorStatusId[$stId]['valor'] ?? 0.0;
+        $corHex = (string) ($st->cor ?? '#64748b');
+
         $dnResumoStatus[] = [
+            'id' => $stId,
             'status' => $stNome,
-            'cor' => $st->cor ?? 'neutral',
+            'cor' => $corHex,
             'variante' => osStatusPill($stNome, $st->cor ?? null)['variant'] ?? 'neutral',
             'qtd' => $qtd,
             'valor' => $val,
         ];
-        unset($dnPorStatus[$stNome]);
+
+        if ($qtd > 0) {
+            $dnOsGraficoCustom['labels'][] = $stNome;
+            $dnOsGraficoCustom['qtd'][] = $qtd;
+            $dnOsGraficoCustom['valor'][] = round($val, 2);
+            $dnOsGraficoCustom['cores'][] = $corHex;
+        }
+        unset($dnPorStatusId[$stId]);
     }
-    foreach ($dnPorStatus as $stNome => $dados) {
+    foreach ($dnPorStatusId as $stId => $dados) {
         $dnResumoStatus[] = [
-            'status' => $stNome !== '' ? $stNome : 'Sem status',
-            'cor' => $dnMapaCor[$stNome] ?? 'neutral',
+            'id' => $stId,
+            'status' => $dados['nome'],
+            'cor' => '#64748b',
             'variante' => 'neutral',
             'qtd' => $dados['qtd'],
             'valor' => $dados['valor'],
         ];
+        if ($dados['qtd'] > 0) {
+            $dnOsGraficoCustom['labels'][] = $dados['nome'];
+            $dnOsGraficoCustom['qtd'][] = $dados['qtd'];
+            $dnOsGraficoCustom['valor'][] = round($dados['valor'], 2);
+            $dnOsGraficoCustom['cores'][] = '#64748b';
+        }
     }
 }
 
 $dadosDoModulo = [];
 if (! empty($pode['balanco'])) {
     $dadosDoModulo['balanco'] = $balanco;
+}
+if (! empty($pode['os'])) {
+    $dadosDoModulo['os'] = [
+        'labels' => $dnOsGraficoCustom['labels'],
+        'qtd' => $dnOsGraficoCustom['qtd'],
+        'valor' => $dnOsGraficoCustom['valor'],
+        'valores' => $dnOsGraficoCustom['qtd'],
+        'cores' => $dnOsGraficoCustom['cores'],
+    ];
 }
 ?>
 <div id="dn-painel-root" class="flex flex-col gap-4 pt-2 pb-8" <?= js_module('painel/painel') ?>>
@@ -200,14 +233,14 @@ if (! empty($pode['balanco'])) {
             </div>
         </section>
 
-        <?php // 2) Pedidos por status (largura total, Qtd + R$ juntos, todos menos Canceladas/Faturadas) ?>
+        <?php // 2) Pedidos por status (Gráfico Chart.js + legenda lateral com Qtd. e R$ juntos) ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-os-status">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 id="titulo-os-status" class="text-heading-sm text-text"><?= e($dnTermoCurto . ' por status') ?></h2>
                     <p class="text-caption text-muted">Todos os <?= e($dnTermoPluralMin) ?> ativos (exceto Cancelados e Faturados).</p>
                 </div>
-                <div class="flex flex-wrap items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2">
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-surface-subtle px-3 py-1 text-caption font-semibold text-text tabular-nums">
                         Total: <?= e((string) $dnTotalQtdGeral) ?>
                     </span>
@@ -222,44 +255,27 @@ if (! empty($pode['balanco'])) {
             <?php if ($dnTotalQtdGeral === 0) { ?>
                 <?= component('empty-state', ['title' => $dnTermoNenhum, 'message' => 'Os ' . $dnTermoPluralMin . ' ativos aparecerão aqui.', 'icon' => 'wrench', 'class' => 'mt-3 border-0']) ?>
             <?php } else { ?>
-                <div class="mt-4 overflow-x-auto">
-                    <table class="w-full border-collapse text-left text-sm">
-                        <thead>
-                            <tr class="border-b border-border text-caption text-muted">
-                                <th class="py-2 pr-4 font-medium">Status</th>
-                                <th class="py-2 px-4 text-right font-medium">Qtd.</th>
-                                <?php if ($dnPodeVerValores) { ?>
-                                    <th class="py-2 pl-4 text-right font-medium">Valor (R$)</th>
-                                <?php } ?>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border/60">
-                            <?php foreach ($dnResumoStatus as $item) { ?>
-                                <tr class="hover:bg-surface-subtle/50">
-                                    <td class="py-2.5 pr-4">
-                                        <?= component('pill-status', ['label' => $item['status'], 'variant' => $item['variante']]) ?>
-                                    </td>
-                                    <td class="py-2.5 px-4 text-right font-semibold tabular-nums text-text">
-                                        <?= e((string) $item['qtd']) ?>
-                                    </td>
+                <div class="mt-4 grid gap-6 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-center">
+                    <div class="relative mx-auto aspect-square w-full max-w-64" data-grafico-os-area>
+                        <canvas data-grafico="os" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>"></canvas>
+                        <p data-grafico-os-vazio hidden class="absolute inset-0 flex items-center justify-center text-center text-caption text-muted"><?= e($dnTermoNenhum) ?></p>
+                    </div>
+
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        <?php foreach ($dnResumoStatus as $item) { ?>
+                            <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/40 px-3 py-2.5">
+                                <div class="min-w-0">
+                                    <?= component('pill-status', ['label' => $item['status'], 'variant' => $item['variante']]) ?>
+                                </div>
+                                <div class="shrink-0 text-right leading-tight tabular-nums">
+                                    <div class="text-sm font-semibold text-text"><?= e((string) $item['qtd']) ?> <?= $item['qtd'] === 1 ? 'pedido' : 'pedidos' ?></div>
                                     <?php if ($dnPodeVerValores) { ?>
-                                        <td class="py-2.5 pl-4 text-right tabular-nums text-text">
-                                            <?= e(dinheiro($item['valor'])) ?>
-                                        </td>
+                                        <div class="text-caption text-muted"><?= e(dinheiro($item['valor'])) ?></div>
                                     <?php } ?>
-                                </tr>
-                            <?php } ?>
-                        </tbody>
-                        <tfoot>
-                            <tr class="border-t-2 border-border font-semibold text-text">
-                                <td class="py-2.5 pr-4">Total Geral</td>
-                                <td class="py-2.5 px-4 text-right tabular-nums"><?= e((string) $dnTotalQtdGeral) ?></td>
-                                <?php if ($dnPodeVerValores) { ?>
-                                    <td class="py-2.5 pl-4 text-right tabular-nums"><?= e(dinheiro($dnTotalValorGeral)) ?></td>
-                                <?php } ?>
-                            </tr>
-                        </tfoot>
-                    </table>
+                                </div>
+                            </div>
+                        <?php } ?>
+                    </div>
                 </div>
             <?php } ?>
         </section>
@@ -271,12 +287,12 @@ if (! empty($pode['balanco'])) {
             </div>
 
             <div role="tablist" aria-label="<?= e('Status dos ' . $dnTermoPluralMin) ?>" data-dn-tabs class="mt-3 flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none]">
-                <button type="button" role="tab" aria-selected="true" data-dn-tab="__todos__" class="relative inline-flex items-center gap-2 whitespace-nowrap rounded-t-md px-3.5 py-3 text-[0.9375rem] leading-tight font-medium text-muted hover:text-text aria-selected:font-semibold aria-selected:text-text after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent aria-selected:after:bg-primary focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">
+                <button type="button" role="tab" aria-selected="true" data-dn-tab="__todos__" class="relative inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-md px-3.5 py-3 text-[0.9375rem] leading-tight font-medium text-muted hover:text-text aria-selected:font-semibold aria-selected:text-text after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent aria-selected:after:bg-primary focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">
                     Todos os <?= e($dnTermoPlural) ?>
                     <span class="<?= e($contagemAbaClasse('info')) ?>"><?= e((string) $dnTotalQtdGeral) ?></span>
                 </button>
                 <?php foreach ($dnResumoStatus as $item) { ?>
-                    <button type="button" role="tab" aria-selected="false" data-dn-tab="<?= e($item['status']) ?>" class="relative inline-flex items-center gap-2 whitespace-nowrap rounded-t-md px-3.5 py-3 text-[0.9375rem] leading-tight font-medium text-muted hover:text-text aria-selected:font-semibold aria-selected:text-text after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent aria-selected:after:bg-primary focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">
+                    <button type="button" role="tab" aria-selected="false" data-dn-tab="<?= e((string) $item['id']) ?>" class="relative inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-t-md px-3.5 py-3 text-[0.9375rem] leading-tight font-medium text-muted hover:text-text aria-selected:font-semibold aria-selected:text-text after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent aria-selected:after:bg-primary focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring">
                         <?= e($item['status']) ?>
                         <span class="<?= e($contagemAbaClasse($item['variante'])) ?>"><?= e((string) $item['qtd']) ?></span>
                     </button>
@@ -303,11 +319,12 @@ if (! empty($pode['balanco'])) {
                         </thead>
                         <tbody class="divide-y divide-border/60">
                             <?php foreach ($dnTodosOsPedidos as $p) {
+                                $stId = (int) ($p->status_id ?? 0);
                                 $stNome = trim((string) ($p->status ?? ''));
-                                $stCor = $p->status_cor ?? ($dnMapaCor[$stNome] ?? null);
+                                $stCor = $p->status_cor ?? ($dnMapaCor[$stId] ?? null);
                                 $pill = osStatusPill($stNome !== '' ? $stNome : 'Sem status', $stCor);
                             ?>
-                                <tr data-dn-status-row="<?= e($stNome) ?>" class="hover:bg-surface-subtle/50">
+                                <tr data-dn-status-id="<?= e((string) $stId) ?>" class="hover:bg-surface-subtle/50">
                                     <td class="py-2.5 pr-3 tabular-nums font-semibold text-text">#<?= e((string) (int) $p->idOs) ?></td>
                                     <td class="py-2.5 px-3 [overflow-wrap:anywhere] text-text"><?= e((string) ($p->nomeCliente ?? '—')) ?></td>
                                     <td class="py-2.5 px-3 whitespace-nowrap"><?= component('pill-status', $pill) ?></td>
@@ -323,6 +340,7 @@ if (! empty($pode['balanco'])) {
                             <?php } ?>
                         </tbody>
                     </table>
+                    <p data-dn-sem-resultado hidden class="py-8 text-center text-caption text-muted">Nenhum <?= e(mb_strtolower($dnTermoSing)) ?> com este status.</p>
                 <?php } ?>
             </div>
         </section>
@@ -354,7 +372,7 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 5) Balanço com Saldo do mês integrado (somente permissão financeira) ?>
+    <?php // 5) Balanço com faixa limpa de Saldo do mês e A receber (somente permissão financeira) ?>
     <?php if (! empty($pode['balanco'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-balanco">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -362,32 +380,49 @@ if (! empty($pode['balanco'])) {
                     <h2 id="titulo-balanco" class="text-heading-sm text-text"><?= e('Balanço de ' . $ano) ?></h2>
                     <p class="text-caption text-muted">Receitas e despesas pagas, pelo mês do pagamento.</p>
                 </div>
-                <div class="flex flex-wrap items-end gap-3">
-                    <?php if (! empty($pode['lancamentos']) && isset($mes['saldo'])) { ?>
-                        <div class="rounded-lg border border-border bg-surface-subtle px-4 py-2 text-right">
-                            <p class="text-caption text-muted">Saldo do mês</p>
-                            <p class="text-heading-sm font-semibold tabular-nums text-text"><?= e(dinheiro($mes['saldo'])) ?></p>
-                            <?php if (isset($visao_geral['a_receber'])) { ?>
-                                <p class="text-caption text-muted tabular-nums">A receber: <?= e(dinheiro($visao_geral['a_receber'])) ?></p>
-                            <?php } ?>
+                <form method="get" action="<?= e(site_url('mapos')) ?>" class="flex items-end gap-2">
+                    <div class="w-32">
+                        <?= component('select', [
+                            'name' => 'ano',
+                            'id' => 'balanco-ano',
+                            'label' => 'Ano',
+                            'options' => array_combine(array_map('strval', $anos), array_map('strval', $anos)),
+                            'selected' => (string) $ano,
+                        ]) ?>
+                    </div>
+                    <?= component('button', ['label' => 'Ver', 'variant' => 'outline', 'type' => 'submit']) ?>
+                </form>
+            </div>
+
+            <?php if (! empty($pode['lancamentos']) && (isset($mes['saldo']) || isset($visao_geral['a_receber']))) { ?>
+                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    <?php if (isset($mes['saldo'])) { ?>
+                        <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/50 px-4 py-3">
+                            <div>
+                                <p class="text-caption text-muted">Saldo do mês</p>
+                                <p class="text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($mes['saldo'])) ?></p>
+                            </div>
+                            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-info-soft text-info-ink">
+                                <?= icon('circle-dollar-sign', ['class' => 'size-5']) ?>
+                            </span>
                         </div>
                     <?php } ?>
-                    <form method="get" action="<?= e(site_url('mapos')) ?>" class="flex items-end gap-2">
-                        <div class="w-32">
-                            <?= component('select', [
-                                'name' => 'ano',
-                                'id' => 'balanco-ano',
-                                'label' => 'Ano',
-                                'options' => array_combine(array_map('strval', $anos), array_map('strval', $anos)),
-                                'selected' => (string) $ano,
-                            ]) ?>
+                    <?php if (isset($visao_geral['a_receber'])) { ?>
+                        <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/50 px-4 py-3">
+                            <div>
+                                <p class="text-caption text-muted">A receber</p>
+                                <p class="text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($visao_geral['a_receber'])) ?></p>
+                            </div>
+                            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-success-soft text-success-ink">
+                                <?= icon('arrow-down-left', ['class' => 'size-5']) ?>
+                            </span>
                         </div>
-                        <?= component('button', ['label' => 'Ver', 'variant' => 'outline', 'type' => 'submit']) ?>
-                    </form>
+                    <?php } ?>
                 </div>
-            </div>
+            <?php } ?>
+
             <?php if (array_sum($balanco['receitas']) + array_sum($balanco['despesas']) == 0) { ?>
-                <?= component('empty-state', ['title' => 'Nada pago em ' . $ano, 'message' => 'Os lançamentos pagos do ano aparecem aqui, mês a mês.', 'icon' => 'chart-column', 'class' => 'border-0']) ?>
+                <?= component('empty-state', ['title' => 'Nada pago em ' . $ano, 'message' => 'Os lançamentos pagos do ano aparecem aqui, mês a mês.', 'icon' => 'chart-column', 'class' => 'mt-3 border-0']) ?>
             <?php } else { ?>
                 <div class="relative mt-4 h-72" data-valor-grafico>
                     <canvas data-grafico="balanco" role="img" aria-label="<?= e('Gráfico do balanço de ' . $ano) ?>"></canvas>
@@ -465,20 +500,28 @@ if (! empty($pode['balanco'])) {
 <?php } ?>
 
 <script>
-(function () {
-    const tabs = document.querySelectorAll('[data-dn-tab]');
-    const rows = document.querySelectorAll('[data-dn-status-row]');
-    if (!tabs.length) return;
+document.addEventListener('click', function (e) {
+    const tab = e.target.closest('[data-dn-tab]');
+    if (!tab) return;
 
-    tabs.forEach((tab) => {
-        tab.addEventListener('click', () => {
-            const target = tab.getAttribute('data-dn-tab');
-            tabs.forEach((t) => t.setAttribute('aria-selected', t === tab ? 'true' : 'false'));
-            rows.forEach((row) => {
-                const status = row.getAttribute('data-dn-status-row');
-                row.style.display = (target === '__todos__' || status === target) ? '' : 'none';
-            });
-        });
+    const container = tab.closest('[data-dn-tabs]');
+    if (!container) return;
+
+    const target = tab.getAttribute('data-dn-tab');
+    container.querySelectorAll('[data-dn-tab]').forEach(function (t) {
+        t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
     });
-})();
+
+    const rows = document.querySelectorAll('[data-dn-status-id]');
+    let visiveis = 0;
+    rows.forEach(function (row) {
+        const id = row.getAttribute('data-dn-status-id');
+        const mostrar = (target === '__todos__' || id === target);
+        row.hidden = !mostrar;
+        if (mostrar) visiveis++;
+    });
+
+    const vazio = document.querySelector('[data-dn-sem-resultado]');
+    if (vazio) vazio.hidden = visiveis > 0;
+});
 </script>
