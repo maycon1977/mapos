@@ -1,4 +1,11 @@
 <?php
+// [DOUTORNERD_HOOK] Carrega o painel customizado blindado se existir
+$dnViewPainel = APPPATH . 'custom/blindagem/views/painel.php';
+if (file_exists($dnViewPainel)) {
+    include $dnViewPainel;
+    return;
+}
+
 /**
  * Painel inicial (#2847), com os componentes da v5.
  *
