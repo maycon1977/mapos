@@ -2,7 +2,8 @@
 /**
  * Painel inicial customizado (blindado em application/custom/blindagem/views/painel.php).
  *
- * - Opção A: consulta dados extras via $this->db sem modificar Mapos.php.
+ * - Opção A: consulta dados extras via $this->db usando a estrutura real do Os_model (status_id, osStatusJuntar,
+ *   cálculo de total via produtos_os + servicos_os + valor_desconto) sem modificar Mapos.php.
  * - Ordem customizada DoutorNerd (todos os blocos em largura total):
  *   1) Agenda de entregas
  *   2) Pedidos por status (Qtd. + R$ juntos, todos os meses, exceto Cancelada/Faturada)
@@ -52,10 +53,11 @@ $contagemAbaClasse = static fn (string $variante): string => 'inline-flex min-w-
 
 // -----------------------------------------------------------------------------
 // Coleta blindada de TODOS os Pedidos/OS (exceto etapas Cancelada e Faturada)
-// Respeita os status configurados no painel (incluindo etapa Orçamento)
+// Usa exatamente a mesma estrutura e cálculo de total do Os_model::listar()
 // -----------------------------------------------------------------------------
 $dnStatusLista = [];
-$dnStatusExcluidos = [];
+$dnStatusIdsExcluidos = [];
+$dnStatusNomesExcluidos = [];
 $dnTodosOsPedidos = [];
 $dnResumoStatus = [];
 $dnTotalQtdGeral = 0;
@@ -64,6 +66,7 @@ $dnTotalValorGeral = 0.0;
 if (! empty($pode['os'])) {
     $dnStatusLista = osStatusLista();
     $dnMapaCor = [];
+
     foreach ($dnStatusLista as $st) {
         $etapa = mb_strtolower(trim((string) ($st->etapa ?? '')));
         $nome = trim((string) $st->nome);
@@ -71,40 +74,63 @@ if (! empty($pode['os'])) {
         $dnMapaCor[$nome] = (string) ($st->cor ?? 'neutral');
 
         if (
-            in_array($etapa, ['cancelada', 'cancelado', 'faturada', 'faturado'], true)
+            in_array($etapa, ['cancelada', 'cancelado', 'faturada', 'faturado', 'finalizada', 'finalizado'], true)
             || strpos($nomeMin, 'cancelad') !== false
             || strpos($nomeMin, 'faturad') !== false
         ) {
-            $dnStatusExcluidos[] = $nome;
+            if (isset($st->id)) {
+                $dnStatusIdsExcluidos[] = (int) $st->id;
+            }
+            $dnStatusNomesExcluidos[] = $nome;
         }
     }
 
-    $this->db->select('os.idOs, os.status, os.dataInicial, os.dataFinal, os.valorTotal, os.faturado, os.descricaoProduto, os.defeito, clientes.nomeCliente');
+    // Subqueries de total idênticas às do Os_model::listar()
+    $dnTotalProdutosSql = '(SELECT COALESCE(SUM(produtos_os.subTotal), 0) FROM produtos_os WHERE produtos_os.os_id = os.idOs)';
+    $dnValorServicoSql = 'COALESCE(NULLIF(servicos_os.preco, 0), servicos.preco, 0) * COALESCE(NULLIF(servicos_os.quantidade, 0), 1)';
+    if ($this->db->field_exists('desconto', 'servicos_os') && $this->db->field_exists('desconto', 'produtos_os')) {
+        $dnValorServicoSql = "CASE WHEN servicos_os.desconto > 0 THEN servicos_os.subTotal ELSE {$dnValorServicoSql} END";
+    }
+    $dnTotalServicosSql = "(SELECT COALESCE(SUM({$dnValorServicoSql}), 0)"
+        . ' FROM servicos_os LEFT JOIN servicos ON servicos.idServicos = servicos_os.servicos_id WHERE servicos_os.os_id = os.idOs)';
+
+    $this->db->select('os.idOs, os.dataInicial, os.dataFinal, os.descricaoProduto, os.status_id, os.faturado, os.desconto, os.valor_desconto, os.clientes_id');
+    $this->db->select(OS_STATUS_CAMPOS);
+    $this->db->select('clientes.nomeCliente');
+    $this->db->select($dnTotalProdutosSql . ' AS totalProdutos', false);
+    $this->db->select($dnTotalServicosSql . ' AS totalServicos', false);
     $this->db->from('os');
     $this->db->join('clientes', 'clientes.idClientes = os.clientes_id', 'left');
-    if ($dnStatusExcluidos !== []) {
-        $this->db->where_not_in('os.status', $dnStatusExcluidos);
+    osStatusJuntar($this->db);
+
+    if ($dnStatusIdsExcluidos !== []) {
+        $this->db->where_not_in('os.status_id', $dnStatusIdsExcluidos);
     }
+
     $this->db->order_by('os.idOs', 'DESC');
-    $dnTodosOsPedidos = $this->db->get()->result() ?: [];
+    $dnQuery = $this->db->get();
+    $dnTodosOsPedidos = $dnQuery ? $dnQuery->result() : [];
 
     // Agrupa por status mantendo a ordem configurada no sistema
     $dnPorStatus = [];
     foreach ($dnTodosOsPedidos as $p) {
-        $stNome = trim((string) $p->status);
+        $bruto = (float) ($p->totalProdutos ?? 0) + (float) ($p->totalServicos ?? 0);
+        $p->totalCalculado = (float) ($p->valor_desconto ?? 0) > 0 ? (float) $p->valor_desconto : $bruto;
+
+        $stNome = trim((string) ($p->status ?? ''));
         if (! isset($dnPorStatus[$stNome])) {
             $dnPorStatus[$stNome] = ['qtd' => 0, 'valor' => 0.0];
         }
         $dnPorStatus[$stNome]['qtd']++;
-        $dnPorStatus[$stNome]['valor'] += (float) ($p->valorTotal ?? 0);
+        $dnPorStatus[$stNome]['valor'] += $p->totalCalculado;
         $dnTotalQtdGeral++;
-        $dnTotalValorGeral += (float) ($p->valorTotal ?? 0);
+        $dnTotalValorGeral += $p->totalCalculado;
     }
 
     // Monta resumo ordenado pelas etapas do sistema (colocando "Aguarda Aprovação" / Orçamento na sequência natural)
     foreach ($dnStatusLista as $st) {
         $stNome = trim((string) $st->nome);
-        if (in_array($stNome, $dnStatusExcluidos, true)) {
+        if (in_array($stNome, $dnStatusNomesExcluidos, true)) {
             continue;
         }
         $qtd = $dnPorStatus[$stNome]['qtd'] ?? 0;
@@ -118,10 +144,9 @@ if (! empty($pode['os'])) {
         ];
         unset($dnPorStatus[$stNome]);
     }
-    // Caso exista algum pedido com status antigo que não esteja mais na lista
     foreach ($dnPorStatus as $stNome => $dados) {
         $dnResumoStatus[] = [
-            'status' => $stNome,
+            'status' => $stNome !== '' ? $stNome : 'Sem status',
             'cor' => $dnMapaCor[$stNome] ?? 'neutral',
             'variante' => 'neutral',
             'qtd' => $dados['qtd'],
@@ -278,8 +303,9 @@ if (! empty($pode['balanco'])) {
                         </thead>
                         <tbody class="divide-y divide-border/60">
                             <?php foreach ($dnTodosOsPedidos as $p) {
-                                $stNome = trim((string) $p->status);
-                                $pill = osStatusPill($stNome, null);
+                                $stNome = trim((string) ($p->status ?? ''));
+                                $stCor = $p->status_cor ?? ($dnMapaCor[$stNome] ?? null);
+                                $pill = osStatusPill($stNome !== '' ? $stNome : 'Sem status', $stCor);
                             ?>
                                 <tr data-dn-status-row="<?= e($stNome) ?>" class="hover:bg-surface-subtle/50">
                                     <td class="py-2.5 pr-3 tabular-nums font-semibold text-text">#<?= e((string) (int) $p->idOs) ?></td>
@@ -288,7 +314,7 @@ if (! empty($pode['balanco'])) {
                                     <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= ! empty($p->dataInicial) ? e(dataBr($p->dataInicial)) : '—' ?></td>
                                     <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= ! empty($p->dataFinal) ? e(dataBr($p->dataFinal)) : '—' ?></td>
                                     <?php if ($dnPodeVerValores) { ?>
-                                        <td class="py-2.5 px-3 text-right tabular-nums text-text whitespace-nowrap"><?= e(dinheiro((float) ($p->valorTotal ?? 0))) ?></td>
+                                        <td class="py-2.5 px-3 text-right tabular-nums text-text whitespace-nowrap"><?= e(dinheiro($p->totalCalculado)) ?></td>
                                     <?php } ?>
                                     <td class="py-2.5 pl-3 text-right whitespace-nowrap">
                                         <?= component('button', ['label' => 'Ver', 'icon' => 'eye', 'variant' => 'ghost', 'size' => 'sm', 'href' => site_url('os/visualizar/' . (int) $p->idOs)]) ?>
