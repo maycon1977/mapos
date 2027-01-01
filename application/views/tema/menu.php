@@ -23,14 +23,8 @@
 $ativo = 'aria-[current=page]:bg-primary-tint aria-[current=page]:font-semibold aria-[current=page]:text-text'
     . ' aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:-left-3 aria-[current=page]:before:w-[3px] aria-[current=page]:before:rounded-r-[3px] aria-[current=page]:before:bg-primary';
 $foco = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring';
-$classeLink = 'relative flex min-h-10 py-1.5 items-center gap-3 rounded-md px-2.5 text-[0.9375rem] font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-text ' . $foco . ' ' . $ativo;
+$classeLink = 'relative flex h-10 items-center gap-3 rounded-md px-2.5 text-[0.9375rem] font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-text ' . $foco . ' ' . $ativo;
 $classeSublink = 'relative flex min-h-9 items-center rounded-md py-1.5 pr-2.5 pl-10.5 text-sm text-muted transition-colors hover:bg-surface-subtle hover:text-text ' . $foco . ' ' . $ativo;
-
-// [DOUTORNERD_HOOK] Aplica customizações do menu lateral (ocultar, renomear e reordenar)
-$dnHookMenu = APPPATH . 'custom/blindagem/menu_customizado.php';
-if (file_exists($dnHookMenu)) {
-    include $dnHookMenu;
-}
 ?>
 <div class="v5-shell">
   <div class="v5-gaveta-fundo fixed inset-0 z-40 bg-backdrop lg:hidden" data-gaveta-fechar aria-hidden="true"></div>
@@ -82,9 +76,9 @@ if (file_exists($dnHookMenu)) {
                 </li>
               <?php } else { ?>
                 <li>
-                  <a href="<?= e(site_url($item['url'])) ?>" class="<?= e($classeLink) ?>" title="<?= e(str_replace("\n", ' ', $item['label'])) ?>"<?= $item['atual'] ? ' aria-current="page"' : '' ?>>
+                  <a href="<?= e(site_url($item['url'])) ?>" class="<?= e($classeLink) ?>" title="<?= e($item['label']) ?>"<?= $item['atual'] ? ' aria-current="page"' : '' ?>>
                     <?= icon($item['icon'], ['class' => 'size-5']) ?>
-                    <span class="v5-rotulo leading-tight"><?= nl2br(e($item['label'])) ?></span>
+                    <span class="v5-rotulo truncate"><?= e($item['label']) ?></span>
                   </a>
                 </li>
               <?php } ?>
@@ -93,41 +87,6 @@ if (file_exists($dnHookMenu)) {
         </div>
       <?php } ?>
     </nav>
-
-    <?php
-    $dnRodapeItens = array_values(array_filter([
-        $layout['relatorios_rodape'] ?? null,
-        $layout['configuracoes_rodape'] ?? null,
-    ]));
-    if ($dnRodapeItens !== []) { ?>
-      <div class="shrink-0 border-t border-border px-3 py-2 flex flex-col gap-0.5">
-        <?php foreach ($dnRodapeItens as $rodItem) { ?>
-          <?php if (isset($rodItem['itens'])) { ?>
-            <details class="group/grupo" <?= $rodItem['atual'] ? 'open' : '' ?>>
-              <summary class="<?= e($classeLink) ?> cursor-pointer list-none [&::-webkit-details-marker]:hidden" title="<?= e($rodItem['label']) ?>"<?= $rodItem['atual'] ? ' data-atual' : '' ?>>
-                <?= icon($rodItem['icon'], ['class' => 'size-5']) ?>
-                <span class="v5-rotulo flex-1 truncate"><?= e($rodItem['label']) ?></span>
-                <?= icon('chevron-down', ['class' => 'v5-rotulo size-4 transition-transform group-open/grupo:rotate-180']) ?>
-              </summary>
-              <div class="v5-subitens">
-                <ul class="mt-0.5 flex flex-col gap-0.5">
-                  <?php foreach ($rodItem['itens'] as $filho) { ?>
-                    <li>
-                      <a href="<?= e(site_url($filho['url'])) ?>" class="<?= e($classeSublink) ?>"<?= $filho['atual'] ? ' aria-current="page"' : '' ?>><?= e($filho['label']) ?></a>
-                    </li>
-                  <?php } ?>
-                </ul>
-              </div>
-            </details>
-          <?php } else { ?>
-            <a href="<?= e(site_url($rodItem['url'])) ?>" class="<?= e($classeLink) ?>" title="<?= e($rodItem['label']) ?>"<?= $rodItem['atual'] ? ' aria-current="page"' : '' ?>>
-              <?= icon($rodItem['icon'], ['class' => 'size-5']) ?>
-              <span class="v5-rotulo truncate"><?= e($rodItem['label']) ?></span>
-            </a>
-          <?php } ?>
-        <?php } ?>
-      </div>
-    <?php } ?>
 
     <div class="shrink-0 border-t border-border p-3">
       <div class="v5-sidebar-usuario flex items-center gap-2.5 rounded-md p-1">
