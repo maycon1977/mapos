@@ -9,7 +9,7 @@
  *   2) Pedidos por status (Gráfico Chart.js + legenda com Qtd. e R$ juntos, todos os meses, exceto Cancelada/Faturada)
  *   3) Pedidos (aba "Todos os Pedidos" aberta por padrão, filtro instantâneo por status_id, sem botão "Ver todos")
  *   4) Lançamentos a vencer (somente permissão financeira)
- *   5) Balanço (com faixa horizontal de Saldo do mês e A receber; somente permissão financeira)
+ *   5) Balanço (com faixa horizontal de Saldo do mês e A receber; troca de ano automática sem botão Ver)
  *   6) Estoque baixo
  *
  * @var string              $hoje
@@ -133,6 +133,18 @@ if (! empty($pode['os'])) {
         $dnTotalValorGeral += $p->totalCalculado;
     }
 
+    // Mapeia paleta padrão caso a cor do status no banco venha como nome de variante
+    $dnCorHexMap = [
+        'success' => '#16a34a',
+        'warning' => '#f59e0b',
+        'danger' => '#dc2626',
+        'info' => '#2563eb',
+        'progress' => '#0ea5e9',
+        'neutral' => '#64748b',
+        'azulescuro' => '#1e3a8a',
+        'roxo' => '#7c3aed',
+    ];
+
     // Monta resumo ordenado pelas etapas do sistema (colocando "Aguarda Aprovação" / Orçamento na sequência natural)
     foreach ($dnStatusLista as $st) {
         $stId = (int) ($st->id ?? 0);
@@ -142,13 +154,15 @@ if (! empty($pode['os'])) {
         }
         $qtd = $dnPorStatusId[$stId]['qtd'] ?? 0;
         $val = $dnPorStatusId[$stId]['valor'] ?? 0.0;
-        $corHex = (string) ($st->cor ?? '#64748b');
+        $variante = osStatusPill($stNome, $st->cor ?? null)['variant'] ?? 'neutral';
+        $corRaw = trim((string) ($st->cor ?? ''));
+        $corHex = (strpos($corRaw, '#') === 0) ? $corRaw : ($dnCorHexMap[$variante] ?? '#64748b');
 
         $dnResumoStatus[] = [
             'id' => $stId,
             'status' => $stNome,
             'cor' => $corHex,
-            'variante' => osStatusPill($stNome, $st->cor ?? null)['variant'] ?? 'neutral',
+            'variante' => $variante,
             'qtd' => $qtd,
             'valor' => $val,
         ];
@@ -182,15 +196,6 @@ if (! empty($pode['os'])) {
 $dadosDoModulo = [];
 if (! empty($pode['balanco'])) {
     $dadosDoModulo['balanco'] = $balanco;
-}
-if (! empty($pode['os'])) {
-    $dadosDoModulo['os'] = [
-        'labels' => $dnOsGraficoCustom['labels'],
-        'qtd' => $dnOsGraficoCustom['qtd'],
-        'valor' => $dnOsGraficoCustom['valor'],
-        'valores' => $dnOsGraficoCustom['qtd'],
-        'cores' => $dnOsGraficoCustom['cores'],
-    ];
 }
 ?>
 <div id="dn-painel-root" class="flex flex-col gap-4 pt-2 pb-8" <?= js_module('painel/painel') ?>>
@@ -256,9 +261,8 @@ if (! empty($pode['os'])) {
                 <?= component('empty-state', ['title' => $dnTermoNenhum, 'message' => 'Os ' . $dnTermoPluralMin . ' ativos aparecerão aqui.', 'icon' => 'wrench', 'class' => 'mt-3 border-0']) ?>
             <?php } else { ?>
                 <div class="mt-4 grid gap-6 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-center">
-                    <div class="relative mx-auto aspect-square w-full max-w-64" data-grafico-os-area>
-                        <canvas data-grafico="os" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>"></canvas>
-                        <p data-grafico-os-vazio hidden class="absolute inset-0 flex items-center justify-center text-center text-caption text-muted"><?= e($dnTermoNenhum) ?></p>
+                    <div class="relative mx-auto aspect-square w-full max-w-64">
+                        <canvas id="dn-grafico-os" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>"></canvas>
                     </div>
 
                     <div class="grid gap-2 sm:grid-cols-2">
@@ -372,7 +376,7 @@ if (! empty($pode['os'])) {
         </section>
     <?php } ?>
 
-    <?php // 5) Balanço com faixa limpa de Saldo do mês e A receber (somente permissão financeira) ?>
+    <?php // 5) Balanço com faixa limpa de Saldo do mês e A receber (troca de ano automática, sem botão Ver) ?>
     <?php if (! empty($pode['balanco'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-balanco">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -380,7 +384,7 @@ if (! empty($pode['os'])) {
                     <h2 id="titulo-balanco" class="text-heading-sm text-text"><?= e('Balanço de ' . $ano) ?></h2>
                     <p class="text-caption text-muted">Receitas e despesas pagas, pelo mês do pagamento.</p>
                 </div>
-                <form method="get" action="<?= e(site_url('mapos')) ?>" class="flex items-end gap-2">
+                <form method="get" action="<?= e(site_url('mapos')) ?>" class="flex items-end">
                     <div class="w-32">
                         <?= component('select', [
                             'name' => 'ano',
@@ -388,9 +392,9 @@ if (! empty($pode['os'])) {
                             'label' => 'Ano',
                             'options' => array_combine(array_map('strval', $anos), array_map('strval', $anos)),
                             'selected' => (string) $ano,
+                            'attrs' => ['onchange' => 'this.form.submit()'],
                         ]) ?>
                     </div>
-                    <?= component('button', ['label' => 'Ver', 'variant' => 'outline', 'type' => 'submit']) ?>
                 </form>
             </div>
 
@@ -500,28 +504,104 @@ if (! empty($pode['os'])) {
 <?php } ?>
 
 <script>
-document.addEventListener('click', function (e) {
-    const tab = e.target.closest('[data-dn-tab]');
-    if (!tab) return;
+(function () {
+    // 1) Filtro instantâneo das abas da Lista de Pedidos
+    function initTabs() {
+        var container = document.querySelector('[data-dn-tabs]');
+        if (!container) return;
+        container.addEventListener('click', function (e) {
+            var tab = e.target.closest('[data-dn-tab]');
+            if (!tab) return;
 
-    const container = tab.closest('[data-dn-tabs]');
-    if (!container) return;
+            var target = String(tab.getAttribute('data-dn-tab') || '');
+            container.querySelectorAll('[data-dn-tab]').forEach(function (t) {
+                t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+            });
 
-    const target = tab.getAttribute('data-dn-tab');
-    container.querySelectorAll('[data-dn-tab]').forEach(function (t) {
-        t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
-    });
+            var rows = document.querySelectorAll('table[data-dn-tabela-pedidos] tbody tr[data-dn-status-id]');
+            var visiveis = 0;
+            rows.forEach(function (row) {
+                var id = String(row.getAttribute('data-dn-status-id') || '');
+                var mostrar = (target === '__todos__' || id === target);
+                row.style.display = mostrar ? '' : 'none';
+                if (mostrar) visiveis++;
+            });
 
-    const rows = document.querySelectorAll('[data-dn-status-id]');
-    let visiveis = 0;
-    rows.forEach(function (row) {
-        const id = row.getAttribute('data-dn-status-id');
-        const mostrar = (target === '__todos__' || id === target);
-        row.hidden = !mostrar;
-        if (mostrar) visiveis++;
-    });
+            var vazio = document.querySelector('[data-dn-sem-resultado]');
+            if (vazio) vazio.hidden = visiveis > 0;
+        });
+    }
 
-    const vazio = document.querySelector('[data-dn-sem-resultado]');
-    if (vazio) vazio.hidden = visiveis > 0;
-});
+    // 2) Gráfico de rosca "Pedidos por status" (independente do painel/painel.js)
+    function initGraficoOs() {
+        var canvas = document.getElementById('dn-grafico-os');
+        if (!canvas) return;
+
+        var dados = <?= json_encode([
+            'labels' => $dnOsGraficoCustom['labels'],
+            'qtd' => $dnOsGraficoCustom['qtd'],
+            'valor' => $dnOsGraficoCustom['valor'],
+            'cores' => $dnOsGraficoCustom['cores'],
+            'podeValor' => $dnPodeVerValores,
+        ], JSON_UNESCAPED_UNICODE) ?>;
+
+        if (!dados.labels || !dados.labels.length) return;
+
+        var tentativas = 0;
+        function render() {
+            if (typeof window.Chart !== 'function') {
+                tentativas++;
+                if (tentativas < 40) {
+                    setTimeout(render, 150);
+                }
+                return;
+            }
+            new window.Chart(canvas, {
+                type: 'doughnut',
+                data: {
+                    labels: dados.labels,
+                    datasets: [{
+                        data: dados.qtd,
+                        backgroundColor: dados.cores,
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function (ctx) {
+                                    var i = ctx.dataIndex;
+                                    var q = dados.qtd[i] || 0;
+                                    var txt = q + (q === 1 ? ' pedido' : ' pedidos');
+                                    if (dados.podeValor) {
+                                        var v = Number(dados.valor[i] || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                                        txt += ' · ' + v;
+                                    }
+                                    return ' ' + ctx.label + ': ' + txt;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        render();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            initTabs();
+            initGraficoOs();
+        });
+    } else {
+        initTabs();
+        initGraficoOs();
+    }
+})();
 </script>
