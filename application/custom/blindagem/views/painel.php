@@ -234,9 +234,26 @@ if (! empty($pode['balanco'])) {
                 $dnCirc = 2 * M_PI * 15.91549430918954; // circunferência = 100
                 $dnOffset = 25; // começa no topo (12h)
             ?>
-                <div class="mt-4 grid gap-6 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-center">
-                    <div class="relative mx-auto aspect-square w-full max-w-60">
-                        <svg viewBox="0 0 42 42" class="size-full" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
+                <div class="mt-4 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+                    <div class="grid flex-1 gap-2 sm:grid-cols-2 md:order-1">
+                        <?php foreach ($dnResumoStatus as $item) { ?>
+                            <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/40 px-3 py-2.5">
+                                <div class="flex min-w-0 items-center gap-2">
+                                    <span class="size-2.5 shrink-0 rounded-full" style="background-color: <?= e($item['cor']) ?>"></span>
+                                    <?= component('pill-status', ['label' => $item['status'], 'variant' => $item['variante']]) ?>
+                                </div>
+                                <div class="shrink-0 text-right leading-tight tabular-nums">
+                                    <div class="text-sm font-semibold text-text"><?= e((string) $item['qtd']) ?> <?= $item['qtd'] === 1 ? 'pedido' : 'pedidos' ?></div>
+                                    <?php if ($dnPodeVerValores) { ?>
+                                        <div class="text-caption text-muted"><?= e(dinheiro($item['valor'])) ?></div>
+                                    <?php } ?>
+                                </div>
+                            </div>
+                        <?php } ?>
+                    </div>
+
+                    <div class="relative mx-auto aspect-square w-full max-w-[210px] shrink-0 md:order-2 md:mx-0">
+                        <svg viewBox="0 0 42 42" class="h-full w-full max-h-[210px] max-w-[210px]" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
                             <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-border)" stroke-width="6"></circle>
                             <?php foreach ($dnResumoStatus as $item) {
                                 if ($item['qtd'] <= 0) continue;
@@ -262,23 +279,6 @@ if (! empty($pode['balanco'])) {
                             <span class="text-heading-lg font-bold tabular-nums text-text"><?= e((string) $dnTotalQtdGeral) ?></span>
                             <span class="text-caption text-muted"><?= $dnTotalQtdGeral === 1 ? 'ativo' : 'ativos' ?></span>
                         </div>
-                    </div>
-
-                    <div class="grid gap-2 sm:grid-cols-2">
-                        <?php foreach ($dnResumoStatus as $item) { ?>
-                            <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/40 px-3 py-2.5">
-                                <div class="flex min-w-0 items-center gap-2">
-                                    <span class="size-2.5 shrink-0 rounded-full" style="background-color: <?= e($item['cor']) ?>"></span>
-                                    <?= component('pill-status', ['label' => $item['status'], 'variant' => $item['variante']]) ?>
-                                </div>
-                                <div class="shrink-0 text-right leading-tight tabular-nums">
-                                    <div class="text-sm font-semibold text-text"><?= e((string) $item['qtd']) ?> <?= $item['qtd'] === 1 ? 'pedido' : 'pedidos' ?></div>
-                                    <?php if ($dnPodeVerValores) { ?>
-                                        <div class="text-caption text-muted"><?= e(dinheiro($item['valor'])) ?></div>
-                                    <?php } ?>
-                                </div>
-                            </div>
-                        <?php } ?>
                     </div>
                 </div>
             <?php } ?>
