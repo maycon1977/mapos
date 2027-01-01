@@ -1,4 +1,11 @@
 <?php
+// [DOUTORNERD_HOOK] Carrega o login customizado blindado se existir
+$dnViewLogin = APPPATH . 'custom/blindagem/views/login.php';
+if (file_exists($dnViewLogin)) {
+    include $dnViewLogin;
+    return;
+}
+
 /**
  * Login do painel (v5), como superfície de entrada do DESIGN.md (#2918).
  *
