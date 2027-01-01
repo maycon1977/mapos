@@ -169,44 +169,6 @@ if (! empty($pode['balanco'])) {
     $dadosDoModulo['balanco'] = $balanco;
 }
 ?>
-<style>
-  .dn-status-layout {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    margin-top: 1rem;
-  }
-  .dn-status-lista {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  .dn-status-rosca {
-    position: relative;
-    width: 210px;
-    height: 210px;
-    margin: 0 auto;
-    flex: 0 0 210px;
-  }
-  .dn-status-rosca svg {
-    display: block;
-    width: 210px;
-    height: 210px;
-  }
-  @media (min-width: 768px) {
-    .dn-status-layout {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .dn-status-rosca {
-      margin: 0;
-    }
-  }
-</style>
-
 <div id="dn-painel-root" class="flex flex-col gap-4 pt-2 pb-8" <?= js_module('painel/painel') ?>>
     <header class="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -271,8 +233,8 @@ if (! empty($pode['balanco'])) {
             <?php } else {
                 $dnOffset = 25; // começa no topo (12h)
             ?>
-                <div class="dn-status-layout">
-                    <div class="dn-status-lista">
+                <div class="mt-4" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem;">
+                    <div class="flex flex-col gap-2" style="flex: 1 1 280px; min-width: 0;">
                         <?php foreach ($dnResumoStatus as $item) { ?>
                             <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/40 px-3 py-2.5">
                                 <div class="flex min-w-0 items-center gap-2">
@@ -289,8 +251,8 @@ if (! empty($pode['balanco'])) {
                         <?php } ?>
                     </div>
 
-                    <div class="dn-status-rosca">
-                        <svg viewBox="0 0 42 42" width="210" height="210" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
+                    <div class="relative mx-auto" style="width: 210px; height: 210px; flex: 0 0 210px;">
+                        <svg viewBox="0 0 42 42" width="210" height="210" style="display: block; width: 210px; height: 210px;" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
                             <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-border)" stroke-width="6"></circle>
                             <?php foreach ($dnResumoStatus as $item) {
                                 if ($item['qtd'] <= 0) continue;
