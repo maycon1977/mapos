@@ -209,7 +209,7 @@ if (! empty($pode['balanco'])) {
             </div>
         </section>
 
-        <?php // 2) Pedidos por status (lista confortável 55% à esquerda + rosca grande 390px 45% à direita) ?>
+        <?php // 2) Pedidos por status (Flexbox puro em <div>: sem interferência do CSS de tabelas do MapOS) ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-os-status">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -233,58 +233,53 @@ if (! empty($pode['balanco'])) {
             <?php } else {
                 $dnOffset = 25; // começa no topo (12h)
             ?>
-                <div class="mt-4 overflow-x-auto">
-                    <table style="width: 100%; border-collapse: collapse; table-layout: fixed;">
-                        <tr>
-                            <td style="width: 55%; vertical-align: middle; padding-right: 2rem;">
-                                <div class="flex flex-col gap-2.5">
-                                    <?php foreach ($dnResumoStatus as $item) { ?>
-                                        <div style="display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 1rem; width: 100%;" class="rounded-lg border border-border bg-surface-subtle/40 px-4 py-3">
-                                            <div style="display: flex; align-items: center; gap: 0.625rem; min-width: 0;">
-                                                <span style="width: 10px; height: 10px; border-radius: 9999px; flex-shrink: 0; background-color: <?= e($item['cor']) ?>"></span>
-                                                <?= component('pill-status', ['label' => $item['status'], 'variant' => $item['variante']]) ?>
-                                            </div>
-                                            <div style="text-align: right; flex-shrink: 0; white-space: nowrap;" class="leading-tight tabular-nums">
-                                                <div class="text-sm font-semibold text-text"><?= e((string) $item['qtd']) ?> <?= $item['qtd'] === 1 ? 'pedido' : 'pedidos' ?></div>
-                                                <?php if ($dnPodeVerValores) { ?>
-                                                    <div class="text-caption text-muted"><?= e(dinheiro($item['valor'])) ?></div>
-                                                <?php } ?>
-                                            </div>
-                                        </div>
+                <div class="mt-4" style="display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; width: 100%;">
+                    <div style="flex: 1 1 380px; min-width: 300px; display: flex; flex-direction: column; gap: 0.625rem;">
+                        <?php foreach ($dnResumoStatus as $item) { ?>
+                            <div style="display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 1rem; width: 100%;" class="rounded-lg border border-border bg-surface-subtle/40 px-4 py-3">
+                                <div style="display: flex; align-items: center; gap: 0.625rem; min-width: 0;">
+                                    <span style="width: 10px; height: 10px; border-radius: 9999px; flex-shrink: 0; background-color: <?= e($item['cor']) ?>"></span>
+                                    <?= component('pill-status', ['label' => $item['status'], 'variant' => $item['variante']]) ?>
+                                </div>
+                                <div style="text-align: right; flex-shrink: 0; white-space: nowrap;" class="leading-tight tabular-nums">
+                                    <div class="text-sm font-semibold text-text"><?= e((string) $item['qtd']) ?> <?= $item['qtd'] === 1 ? 'pedido' : 'pedidos' ?></div>
+                                    <?php if ($dnPodeVerValores) { ?>
+                                        <div class="text-caption text-muted"><?= e(dinheiro($item['valor'])) ?></div>
                                     <?php } ?>
                                 </div>
-                            </td>
-                            <td style="width: 45%; vertical-align: middle; text-align: center;">
-                                <svg viewBox="0 0 42 42" width="390" height="390" style="display: inline-block; width: 390px; max-width: 100%; height: auto;" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
-                                    <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-border)" stroke-width="5.5"></circle>
-                                    <?php foreach ($dnResumoStatus as $item) {
-                                        if ($item['qtd'] <= 0) continue;
-                                        $pct = ($item['qtd'] / $dnTotalQtdGeral) * 100;
-                                        $dash = number_format($pct, 4, '.', '');
-                                        $rest = number_format(100 - $pct, 4, '.', '');
-                                        $offStr = number_format($dnOffset, 4, '.', '');
-                                        $tooltipTxt = $item['status'] . ': ' . $item['qtd'] . ($item['qtd'] === 1 ? ' pedido' : ' pedidos')
-                                            . ($dnPodeVerValores ? ' · ' . dinheiro($item['valor']) : '');
-                                    ?>
-                                        <circle cx="21" cy="21" r="15.91549430918954" fill="transparent"
-                                                stroke="<?= e($item['cor']) ?>"
-                                                stroke-width="5.5"
-                                                stroke-dasharray="<?= e($dash . ' ' . $rest) ?>"
-                                                stroke-dashoffset="<?= e($offStr) ?>">
-                                            <title><?= e($tooltipTxt) ?></title>
-                                        </circle>
-                                    <?php
-                                        $dnOffset -= $pct;
-                                    } ?>
-                                    <text x="21" y="<?= $dnPodeVerValores ? '19.5' : '20.5' ?>" text-anchor="middle" dominant-baseline="central" fill="var(--color-text)" font-size="6" font-weight="700"><?= e((string) $dnTotalQtdGeral) ?></text>
-                                    <text x="21" y="<?= $dnPodeVerValores ? '23.8' : '24.8' ?>" text-anchor="middle" dominant-baseline="central" fill="var(--color-muted)" font-size="2.4" font-weight="500"><?= $dnTotalQtdGeral === 1 ? 'ativo' : 'ativos' ?></text>
-                                    <?php if ($dnPodeVerValores) { ?>
-                                        <text x="21" y="27.2" text-anchor="middle" dominant-baseline="central" fill="var(--color-muted)" font-size="2.2" font-weight="600"><?= e(dinheiro($dnTotalValorGeral)) ?></text>
-                                    <?php } ?>
-                                </svg>
-                            </td>
-                        </tr>
-                    </table>
+                            </div>
+                        <?php } ?>
+                    </div>
+
+                    <div style="flex: 0 0 auto; margin: 0 auto; text-align: center;">
+                        <svg viewBox="0 0 42 42" width="390" height="390" style="display: block; width: 390px; max-width: 100%; height: auto;" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
+                            <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-border)" stroke-width="5.5"></circle>
+                            <?php foreach ($dnResumoStatus as $item) {
+                                if ($item['qtd'] <= 0) continue;
+                                $pct = ($item['qtd'] / $dnTotalQtdGeral) * 100;
+                                $dash = number_format($pct, 4, '.', '');
+                                $rest = number_format(100 - $pct, 4, '.', '');
+                                $offStr = number_format($dnOffset, 4, '.', '');
+                                $tooltipTxt = $item['status'] . ': ' . $item['qtd'] . ($item['qtd'] === 1 ? ' pedido' : ' pedidos')
+                                    . ($dnPodeVerValores ? ' · ' . dinheiro($item['valor']) : '');
+                            ?>
+                                <circle cx="21" cy="21" r="15.91549430918954" fill="transparent"
+                                        stroke="<?= e($item['cor']) ?>"
+                                        stroke-width="5.5"
+                                        stroke-dasharray="<?= e($dash . ' ' . $rest) ?>"
+                                        stroke-dashoffset="<?= e($offStr) ?>">
+                                    <title><?= e($tooltipTxt) ?></title>
+                                </circle>
+                            <?php
+                                $dnOffset -= $pct;
+                            } ?>
+                            <text x="21" y="<?= $dnPodeVerValores ? '19.5' : '20.5' ?>" text-anchor="middle" dominant-baseline="central" fill="var(--color-text)" font-size="6" font-weight="700"><?= e((string) $dnTotalQtdGeral) ?></text>
+                            <text x="21" y="<?= $dnPodeVerValores ? '23.8' : '24.8' ?>" text-anchor="middle" dominant-baseline="central" fill="var(--color-muted)" font-size="2.4" font-weight="500"><?= $dnTotalQtdGeral === 1 ? 'ativo' : 'ativos' ?></text>
+                            <?php if ($dnPodeVerValores) { ?>
+                                <text x="21" y="27.2" text-anchor="middle" dominant-baseline="central" fill="var(--color-muted)" font-size="2.2" font-weight="600"><?= e(dinheiro($dnTotalValorGeral)) ?></text>
+                            <?php } ?>
+                        </svg>
+                    </div>
                 </div>
             <?php } ?>
         </section>
