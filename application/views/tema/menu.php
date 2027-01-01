@@ -1,4 +1,11 @@
 <?php
+// [DOUTORNERD_HOOK] Carrega a sidebar customizada blindada se existir
+$dnViewMenu = APPPATH . 'custom/blindagem/views/menu.php';
+if (file_exists($dnViewMenu)) {
+    include $dnViewMenu;
+    return;
+}
+
 /**
  * Layout do painel: sidebar (DESIGN.md `sidebar`, #2917).
  *
