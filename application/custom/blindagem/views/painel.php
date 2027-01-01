@@ -4,13 +4,7 @@
  *
  * - Opção A: consulta dados extras via $this->db usando a estrutura real do Os_model (status_id, osStatusJuntar,
  *   cálculo de total via produtos_os + servicos_os + valor_desconto) sem modificar Mapos.php.
- * - Ordem customizada DoutorNerd (todos os blocos em largura total):
- *   1) Agenda de entregas
- *   2) Pedidos por status (Gráfico Chart.js + legenda com Qtd. e R$ juntos, todos os meses, exceto Cancelada/Faturada)
- *   3) Pedidos (aba "Todos os Pedidos" aberta por padrão, filtro instantâneo por status_id, sem botão "Ver todos")
- *   4) Lançamentos a vencer (somente permissão financeira)
- *   5) Balanço (com faixa horizontal de Saldo do mês e A receber; troca de ano automática sem botão Ver)
- *   6) Estoque baixo
+ * - Compatível com CSP (script-src 'self'): sem JS inline; gráfico de rosca em SVG puro e interações em assets/js/dn-painel.js.
  *
  * @var string              $hoje
  * @var array<string, bool> $pode
@@ -53,7 +47,6 @@ $contagemAbaClasse = static fn (string $variante): string => 'inline-flex min-w-
 
 // -----------------------------------------------------------------------------
 // Coleta blindada de TODOS os Pedidos/OS (exceto etapas Cancelada e Faturada)
-// Usa exatamente a mesma estrutura e cálculo de total do Os_model::listar()
 // -----------------------------------------------------------------------------
 $dnStatusLista = [];
 $dnStatusIdsExcluidos = [];
@@ -62,12 +55,6 @@ $dnTodosOsPedidos = [];
 $dnResumoStatus = [];
 $dnTotalQtdGeral = 0;
 $dnTotalValorGeral = 0.0;
-$dnOsGraficoCustom = [
-    'labels' => [],
-    'qtd' => [],
-    'valor' => [],
-    'cores' => [],
-];
 
 if (! empty($pode['os'])) {
     $dnStatusLista = osStatusLista();
@@ -117,7 +104,6 @@ if (! empty($pode['os'])) {
     $dnQuery = $this->db->get();
     $dnTodosOsPedidos = $dnQuery ? $dnQuery->result() : [];
 
-    // Agrupa por status_id (mais seguro que comparar string com acento/espaço)
     $dnPorStatusId = [];
     foreach ($dnTodosOsPedidos as $p) {
         $bruto = (float) ($p->totalProdutos ?? 0) + (float) ($p->totalServicos ?? 0);
@@ -133,7 +119,6 @@ if (! empty($pode['os'])) {
         $dnTotalValorGeral += $p->totalCalculado;
     }
 
-    // Mapeia paleta padrão caso a cor do status no banco venha como nome de variante
     $dnCorHexMap = [
         'success' => '#16a34a',
         'warning' => '#f59e0b',
@@ -145,7 +130,6 @@ if (! empty($pode['os'])) {
         'roxo' => '#7c3aed',
     ];
 
-    // Monta resumo ordenado pelas etapas do sistema (colocando "Aguarda Aprovação" / Orçamento na sequência natural)
     foreach ($dnStatusLista as $st) {
         $stId = (int) ($st->id ?? 0);
         $stNome = trim((string) $st->nome);
@@ -166,13 +150,6 @@ if (! empty($pode['os'])) {
             'qtd' => $qtd,
             'valor' => $val,
         ];
-
-        if ($qtd > 0) {
-            $dnOsGraficoCustom['labels'][] = $stNome;
-            $dnOsGraficoCustom['qtd'][] = $qtd;
-            $dnOsGraficoCustom['valor'][] = round($val, 2);
-            $dnOsGraficoCustom['cores'][] = $corHex;
-        }
         unset($dnPorStatusId[$stId]);
     }
     foreach ($dnPorStatusId as $stId => $dados) {
@@ -184,12 +161,6 @@ if (! empty($pode['os'])) {
             'qtd' => $dados['qtd'],
             'valor' => $dados['valor'],
         ];
-        if ($dados['qtd'] > 0) {
-            $dnOsGraficoCustom['labels'][] = $dados['nome'];
-            $dnOsGraficoCustom['qtd'][] = $dados['qtd'];
-            $dnOsGraficoCustom['valor'][] = round($dados['valor'], 2);
-            $dnOsGraficoCustom['cores'][] = '#64748b';
-        }
     }
 }
 
@@ -238,7 +209,7 @@ if (! empty($pode['balanco'])) {
             </div>
         </section>
 
-        <?php // 2) Pedidos por status (Gráfico Chart.js + legenda lateral com Qtd. e R$ juntos) ?>
+        <?php // 2) Pedidos por status (Gráfico de rosca em SVG puro + legenda lateral com Qtd. e R$ juntos) ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-os-status">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -259,16 +230,45 @@ if (! empty($pode['balanco'])) {
 
             <?php if ($dnTotalQtdGeral === 0) { ?>
                 <?= component('empty-state', ['title' => $dnTermoNenhum, 'message' => 'Os ' . $dnTermoPluralMin . ' ativos aparecerão aqui.', 'icon' => 'wrench', 'class' => 'mt-3 border-0']) ?>
-            <?php } else { ?>
+            <?php } else {
+                $dnCirc = 2 * M_PI * 15.91549430918954; // circunferência = 100
+                $dnOffset = 25; // começa no topo (12h)
+            ?>
                 <div class="mt-4 grid gap-6 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-center">
-                    <div class="relative mx-auto aspect-square w-full max-w-64">
-                        <canvas id="dn-grafico-os" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>"></canvas>
+                    <div class="relative mx-auto aspect-square w-full max-w-60">
+                        <svg viewBox="0 0 42 42" class="size-full" role="img" aria-label="<?= e('Gráfico de ' . $dnTermoCurto . ' por status') ?>">
+                            <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-border)" stroke-width="6"></circle>
+                            <?php foreach ($dnResumoStatus as $item) {
+                                if ($item['qtd'] <= 0) continue;
+                                $pct = ($item['qtd'] / $dnTotalQtdGeral) * 100;
+                                $dash = number_format($pct, 4, '.', '');
+                                $rest = number_format(100 - $pct, 4, '.', '');
+                                $offStr = number_format($dnOffset, 4, '.', '');
+                                $tooltipTxt = $item['status'] . ': ' . $item['qtd'] . ($item['qtd'] === 1 ? ' pedido' : ' pedidos')
+                                    . ($dnPodeVerValores ? ' · ' . dinheiro($item['valor']) : '');
+                            ?>
+                                <circle cx="21" cy="21" r="15.91549430918954" fill="transparent"
+                                        stroke="<?= e($item['cor']) ?>"
+                                        stroke-width="6"
+                                        stroke-dasharray="<?= e($dash . ' ' . $rest) ?>"
+                                        stroke-dashoffset="<?= e($offStr) ?>">
+                                    <title><?= e($tooltipTxt) ?></title>
+                                </circle>
+                            <?php
+                                $dnOffset -= $pct;
+                            } ?>
+                        </svg>
+                        <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <span class="text-heading-lg font-bold tabular-nums text-text"><?= e((string) $dnTotalQtdGeral) ?></span>
+                            <span class="text-caption text-muted"><?= $dnTotalQtdGeral === 1 ? 'ativo' : 'ativos' ?></span>
+                        </div>
                     </div>
 
                     <div class="grid gap-2 sm:grid-cols-2">
                         <?php foreach ($dnResumoStatus as $item) { ?>
                             <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/40 px-3 py-2.5">
-                                <div class="min-w-0">
+                                <div class="flex min-w-0 items-center gap-2">
+                                    <span class="size-2.5 shrink-0 rounded-full" style="background-color: <?= e($item['cor']) ?>"></span>
                                     <?= component('pill-status', ['label' => $item['status'], 'variant' => $item['variante']]) ?>
                                 </div>
                                 <div class="shrink-0 text-right leading-tight tabular-nums">
@@ -502,117 +502,4 @@ if (! empty($pode['balanco'])) {
     ]) ?>
 <?php } ?>
 
-<script>
-(function () {
-    // 1) Filtro instantâneo das abas da Lista de Pedidos
-    function initTabs() {
-        var container = document.querySelector('[data-dn-tabs]');
-        if (!container) return;
-        container.addEventListener('click', function (e) {
-            var tab = e.target.closest('[data-dn-tab]');
-            if (!tab) return;
-
-            var target = String(tab.getAttribute('data-dn-tab') || '');
-            container.querySelectorAll('[data-dn-tab]').forEach(function (t) {
-                t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
-            });
-
-            var rows = document.querySelectorAll('table[data-dn-tabela-pedidos] tbody tr[data-dn-status-id]');
-            var visiveis = 0;
-            rows.forEach(function (row) {
-                var id = String(row.getAttribute('data-dn-status-id') || '');
-                var mostrar = (target === '__todos__' || id === target);
-                row.style.display = mostrar ? '' : 'none';
-                if (mostrar) visiveis++;
-            });
-
-            var vazio = document.querySelector('[data-dn-sem-resultado]');
-            if (vazio) vazio.hidden = visiveis > 0;
-        });
-    }
-
-    // 2) Gráfico de rosca "Pedidos por status" (independente do painel/painel.js)
-    function initGraficoOs() {
-        var canvas = document.getElementById('dn-grafico-os');
-        if (!canvas) return;
-
-        var dados = <?= json_encode([
-            'labels' => $dnOsGraficoCustom['labels'],
-            'qtd' => $dnOsGraficoCustom['qtd'],
-            'valor' => $dnOsGraficoCustom['valor'],
-            'cores' => $dnOsGraficoCustom['cores'],
-            'podeValor' => $dnPodeVerValores,
-        ], JSON_UNESCAPED_UNICODE) ?>;
-
-        if (!dados.labels || !dados.labels.length) return;
-
-        var tentativas = 0;
-        function render() {
-            if (typeof window.Chart !== 'function') {
-                tentativas++;
-                if (tentativas < 40) {
-                    setTimeout(render, 150);
-                }
-                return;
-            }
-            new window.Chart(canvas, {
-                type: 'doughnut',
-                data: {
-                    labels: dados.labels,
-                    datasets: [{
-                        data: dados.qtd,
-                        backgroundColor: dados.cores,
-                        borderWidth: 2,
-                        borderColor: '#ffffff'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: true,
-                    cutout: '62%',
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: function (ctx) {
-                                    var i = ctx.dataIndex;
-                                    var q = dados.qtd[i] || 0;
-                                    var txt = q + (q === 1 ? ' pedido' : ' pedidos');
-                                    if (dados.podeValor) {
-                                        var v = Number(dados.valor[i] || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-                                        txt += ' · ' + v;
-                                    }
-                                    return ' ' + ctx.label + ': ' + txt;
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-        render();
-    }
-
-    // 3) Recarrega o balanço automaticamente ao trocar o ano (sem atributo inline onchange)
-    function initBalancoAno() {
-        var selectAno = document.getElementById('balanco-ano');
-        if (selectAno && selectAno.form) {
-            selectAno.addEventListener('change', function () {
-                selectAno.form.submit();
-            });
-        }
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', function () {
-            initTabs();
-            initGraficoOs();
-            initBalancoAno();
-        });
-    } else {
-        initTabs();
-        initGraficoOs();
-        initBalancoAno();
-    }
-})();
-</script>
+<script src="<?= e(base_url('assets/js/dn-painel.js')) ?>" defer></script>
