@@ -301,15 +301,17 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 4) Balanço com faixa limpa de Saldo do mês e A receber (troca de ano automática, sem botão Ver) ?>
-    <?php if (! empty($pode['balanco'])) { ?>
+    <?php // 4) Balanço com Saldo do ano (calculado do próprio balanço) e botão Ver ao lado do seletor ?>
+    <?php if (! empty($pode['balanco'])) {
+        $dnSaldoAno = array_sum($balanco['saldo']);
+    ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-balanco">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <h2 id="titulo-balanco" class="text-heading-sm text-text"><?= e('Balanço de ' . $ano) ?></h2>
                     <p class="text-caption text-muted">Receitas e despesas pagas, pelo mês do pagamento.</p>
                 </div>
-                <form method="get" action="<?= e(site_url('mapos')) ?>" class="flex items-end">
+                <form method="get" action="<?= e(site_url('mapos')) ?>" class="flex items-end gap-2">
                     <div class="w-32">
                         <?= component('select', [
                             'name' => 'ano',
@@ -319,40 +321,28 @@ if (! empty($pode['balanco'])) {
                             'selected' => (string) $ano,
                         ]) ?>
                     </div>
+                    <?= component('button', ['label' => 'Ver', 'type' => 'submit', 'variant' => 'outline', 'size' => 'sm']) ?>
                 </form>
             </div>
 
-            <?php if (! empty($pode['lancamentos']) && (isset($mes['saldo']) || isset($visao_geral['a_receber']))) { ?>
-                <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                    <?php if (isset($mes['saldo'])) { ?>
-                        <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/50 px-4 py-3">
-                            <div>
-                                <p class="text-caption text-muted">Saldo do mês</p>
-                                <p class="text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($mes['saldo'])) ?></p>
-                            </div>
-                            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-info-soft text-info-ink">
-                                <?= icon('circle-dollar-sign', ['class' => 'size-5']) ?>
-                            </span>
+            <?php if (! empty($pode['lancamentos'])) { ?>
+                <div class="mt-4">
+                    <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/50 px-4 py-3">
+                        <div>
+                            <p class="text-caption text-muted"><?= e('Saldo de ' . $ano) ?></p>
+                            <p class="text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
                         </div>
-                    <?php } ?>
-                    <?php if (isset($visao_geral['a_receber'])) { ?>
-                        <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface-subtle/50 px-4 py-3">
-                            <div>
-                                <p class="text-caption text-muted">A receber</p>
-                                <p class="text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($visao_geral['a_receber'])) ?></p>
-                            </div>
-                            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-success-soft text-success-ink">
-                                <?= icon('circle-dollar-sign', ['class' => 'size-5']) ?>
-                            </span>
-                        </div>
-                    <?php } ?>
+                        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-info-soft text-info-ink">
+                            <?= icon('circle-dollar-sign', ['class' => 'size-5']) ?>
+                        </span>
+                    </div>
                 </div>
             <?php } ?>
 
             <?php if (array_sum($balanco['receitas']) + array_sum($balanco['despesas']) == 0) { ?>
                 <?= component('empty-state', ['title' => 'Nada pago em ' . $ano, 'message' => 'Os lançamentos pagos do ano aparecem aqui, mês a mês.', 'icon' => 'chart-column', 'class' => 'mt-3 border-0']) ?>
             <?php } else { ?>
-                <div class="relative mt-4 h-72" style="min-height: 288px; width: 100%;" data-valor-grafico>
+                <div class="relative mt-4 h-72" data-valor-grafico>
                     <canvas data-grafico="balanco" role="img" aria-label="<?= e('Gráfico do balanço de ' . $ano) ?>"></canvas>
                 </div>
                 <div class="sr-only"><table>
