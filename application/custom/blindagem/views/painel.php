@@ -392,7 +392,6 @@ if (! empty($pode['balanco'])) {
                             'label' => 'Ano',
                             'options' => array_combine(array_map('strval', $anos), array_map('strval', $anos)),
                             'selected' => (string) $ano,
-                            'attrs' => ['onchange' => 'this.form.submit()'],
                         ]) ?>
                     </div>
                 </form>
@@ -594,14 +593,26 @@ if (! empty($pode['balanco'])) {
         render();
     }
 
+    // 3) Recarrega o balanço automaticamente ao trocar o ano (sem atributo inline onchange)
+    function initBalancoAno() {
+        var selectAno = document.getElementById('balanco-ano');
+        if (selectAno && selectAno.form) {
+            selectAno.addEventListener('change', function () {
+                selectAno.form.submit();
+            });
+        }
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
             initTabs();
             initGraficoOs();
+            initBalancoAno();
         });
     } else {
         initTabs();
         initGraficoOs();
+        initBalancoAno();
     }
 })();
 </script>
