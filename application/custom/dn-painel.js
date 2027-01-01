@@ -1,5 +1,5 @@
 (function () {
-    // 1) Filtro instantâneo das abas da Lista de Pedidos
+    // 1) Filtro instantâneo das abas da Lista de Pedidos (sem inline style, 100% compatível com CSP)
     function initTabs() {
         var container = document.querySelector('[data-dn-tabs]');
         if (!container) return;
@@ -18,7 +18,7 @@
             rows.forEach(function (row) {
                 var id = String(row.getAttribute('data-dn-status-id') || '');
                 var mostrar = (target === '__todos__' || id === target);
-                row.style.display = mostrar ? '' : 'none';
+                row.hidden = !mostrar;
                 if (mostrar) visiveis++;
             });
 
@@ -27,14 +27,22 @@
         });
     }
 
-    // 2) Troca automática do ano no Balanço
+    // 2) Troca automática do ano no Balanço (delegado no document para funcionar em qualquer cenário)
     function initBalancoAno() {
-        var selectAno = document.getElementById('balanco-ano');
-        if (selectAno && selectAno.form) {
-            selectAno.addEventListener('change', function () {
-                selectAno.form.submit();
-            });
-        }
+        document.addEventListener('change', function (e) {
+            var target = e.target;
+            if (!target || target.tagName !== 'SELECT') return;
+            if (target.id !== 'balanco-ano' && target.name !== 'ano') return;
+
+            var form = target.form || target.closest('form');
+            if (!form) return;
+
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                form.submit();
+            }
+        });
     }
 
     if (document.readyState === 'loading') {
