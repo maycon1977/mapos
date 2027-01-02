@@ -1,5 +1,30 @@
 (function () {
-    // 1) Filtro instantâneo pelo dropdown de status em Pedidos com Pendências (change + input)
+    // 1) Renomeia "OS XXXX" -> "Pedido XXXX" automaticamente na Agenda (Mês e Lista)
+    function initAgendaRename() {
+        var agenda = document.querySelector('.painel-agenda');
+        if (!agenda) return;
+
+        function trocarOsPorPedido(root) {
+            var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+            var node;
+            while ((node = walker.nextNode())) {
+                if (node.nodeValue && /\bOS\s*#?\s*\d+/i.test(node.nodeValue)) {
+                    node.nodeValue = node.nodeValue.replace(/\bOS\s*#?\s*(\d+)/gi, 'Pedido $1');
+                }
+            }
+        }
+
+        trocarOsPorPedido(agenda);
+
+        var observer = new MutationObserver(function () {
+            observer.disconnect();
+            trocarOsPorPedido(agenda);
+            observer.observe(agenda, { childList: true, subtree: true, characterData: true });
+        });
+        observer.observe(agenda, { childList: true, subtree: true, characterData: true });
+    }
+
+    // 2) Filtro instantâneo pelo dropdown de status em Pedidos com Pendências
     function initStatusFilter() {
         function aplicarFiltro(select) {
             if (!select) return;
@@ -14,11 +39,15 @@
                 var id = String(row.getAttribute('data-dn-status-id') || '').trim();
                 var mostrar = (target === '__todos__' || target === '' || id === target);
                 row.hidden = !mostrar;
+                row.classList.toggle('hidden', !mostrar);
                 if (mostrar) visiveis++;
             });
 
             var vazio = document.querySelector('[data-dn-sem-resultado]');
-            if (vazio) vazio.hidden = visiveis > 0;
+            if (vazio) {
+                vazio.hidden = visiveis > 0;
+                vazio.classList.toggle('hidden', visiveis > 0);
+            }
         }
 
         document.addEventListener('change', function (e) {
@@ -36,7 +65,7 @@
         });
     }
 
-    // 2) Ordenação ascendente/descendente na Lista de Pedidos (delegada + fallback de toque para celular)
+    // 3) Ordenação ascendente/descendente na Lista de Pedidos (delegada + fallback de toque para celular)
     function initSort() {
         var currentKey = 'num';
         var currentDir = 'desc';
@@ -118,7 +147,7 @@
         });
     }
 
-    // 3) Linha inteira clicável em Pedidos e Lançamentos Pendentes (abre em nova aba)
+    // 4) Linha inteira clicável em Pedidos e Lançamentos Pendentes (abre em nova aba)
     function initRowClick() {
         document.addEventListener('click', function (e) {
             if (e.target.closest('thead')) return;
@@ -142,7 +171,7 @@
         });
     }
 
-    // 4) Troca automática do ano no Balanço (delegada no document)
+    // 5) Troca automática do ano no Balanço (delegada no document)
     function initBalancoAno() {
         document.addEventListener('change', function (e) {
             var target = e.target;
@@ -160,6 +189,7 @@
         });
     }
 
+    initAgendaRename();
     initStatusFilter();
     initSort();
     initRowClick();
