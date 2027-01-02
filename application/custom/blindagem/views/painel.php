@@ -44,6 +44,7 @@ $dnStatusLista = [];
 $dnStatusIdsExcluidos = [];
 $dnStatusNomesExcluidos = [];
 $dnStatusOrdemMapa = [];
+$dnAgendaStatusMap = [];
 $dnTodosOsPedidos = [];
 $dnResumoStatus = [];
 $dnTotalQtdGeral = 0;
@@ -111,8 +112,11 @@ if (! empty($pode['os'])) {
         $p->totalCalculado = (float) ($p->valor_desconto ?? 0) > 0 ? (float) $p->valor_desconto : $bruto;
 
         $stId = (int) ($p->status_id ?? 0);
+        $stNomeTxt = trim((string) ($p->status ?? 'Sem status'));
+        $dnAgendaStatusMap[(string) (int) $p->idOs] = $stNomeTxt;
+
         if (! isset($dnPorStatusId[$stId])) {
-            $dnPorStatusId[$stId] = ['qtd' => 0, 'valor' => 0.0, 'nome' => trim((string) ($p->status ?? 'Sem status'))];
+            $dnPorStatusId[$stId] = ['qtd' => 0, 'valor' => 0.0, 'nome' => $stNomeTxt];
         }
         $dnPorStatusId[$stId]['qtd']++;
         $dnPorStatusId[$stId]['valor'] += $p->totalCalculado;
@@ -250,7 +254,12 @@ if (! empty($pode['balanco'])) {
                     </select>
                 </div>
             </div>
-            <div class="painel-agenda mt-4 min-h-96" data-agenda="<?= e(site_url('mapos/calendario')) ?>" aria-live="polite">
+            <div
+                class="painel-agenda mt-4 min-h-96"
+                data-agenda="<?= e(site_url('mapos/calendario')) ?>"
+                data-dn-status-map="<?= e(json_encode($dnAgendaStatusMap, JSON_UNESCAPED_UNICODE)) ?>"
+                aria-live="polite"
+            >
                 <p class="text-caption text-muted" data-agenda-carregando>Carregando a agenda…</p>
             </div>
         </section>
@@ -273,7 +282,7 @@ if (! empty($pode['balanco'])) {
                 <?php if ($dnTodosOsPedidos === []) { ?>
                     <?= component('empty-state', ['title' => $dnTermoNenhum, 'message' => 'Nenhum registro ativo encontrado.', 'icon' => 'wrench', 'class' => 'border-0']) ?>
                 <?php } else { ?>
-                    <table class="w-full border-collapse text-left text-sm" data-dn-tabela-pedidos>
+                    <table class="w-full border-collapse text-left text-sm" data-dn-tabela-pedidos data-dn-sortable>
                         <thead>
                             <tr class="border-b border-border text-caption text-muted">
                                 <th class="py-2 pr-3 font-medium" aria-sort="descending">
@@ -327,6 +336,7 @@ if (! empty($pode['balanco'])) {
                                 $inicioIso = ! empty($p->dataInicial) ? substr((string) $p->dataInicial, 0, 10) : '';
                                 $atualizadoRaw = ($dnTemDataAlteracao && ! empty($p->dataAlteracao)) ? $p->dataAlteracao : ($p->dataFinal ?? '');
                                 $atualizadoIso = $atualizadoRaw !== '' ? substr((string) $atualizadoRaw, 0, 10) : '';
+                                $numFormatado = str_pad((string) (int) $p->idOs, 3, '0', STR_PAD_LEFT);
                                 $urlPedido = site_url('os/visualizar/' . (int) $p->idOs);
                             ?>
                                 <tr
@@ -340,10 +350,10 @@ if (! empty($pode['balanco'])) {
                                     data-sort-total="<?= e(number_format((float) $p->totalCalculado, 2, '.', '')) ?>"
                                     tabindex="0"
                                     role="link"
-                                    aria-label="<?= e('Abrir Pedido #' . (int) $p->idOs . ' em nova aba') ?>"
+                                    aria-label="<?= e('Abrir Pedido ' . $numFormatado . ' em nova aba') ?>"
                                     class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
                                 >
-                                    <td class="py-2.5 pr-3 tabular-nums font-semibold text-text">#<?= e((string) (int) $p->idOs) ?></td>
+                                    <td class="py-2.5 pr-3 tabular-nums font-semibold text-text"><?= e($numFormatado) ?></td>
                                     <td class="py-2.5 px-3 [overflow-wrap:anywhere] text-text"><?= e($clienteNome !== '' ? $clienteNome : '—') ?></td>
                                     <td class="py-2.5 px-3 whitespace-nowrap"><?= component('pill-status', $pill) ?></td>
                                     <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= $inicioIso !== '' ? e(dataBr($p->dataInicial)) : '—' ?></td>
@@ -361,7 +371,7 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 3) Lançamentos Pendentes ?>
+    <?php // 3) Lançamentos Pendentes (com ordenação + clique abrindo edição do lançamento em nova aba) ?>
     <?php if (! empty($pode['lancamentos'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-lancamentos">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -371,13 +381,33 @@ if (! empty($pode['balanco'])) {
                 <?php if ($dnLancamentosPendentes === []) { ?>
                     <?= component('empty-state', ['title' => 'Nenhum lançamento pendente', 'message' => 'Receitas a receber e despesas a pagar aparecem aqui.', 'icon' => 'circle-dollar-sign', 'class' => 'border-0']) ?>
                 <?php } else { ?>
-                    <table class="w-full border-collapse text-left text-sm" data-dn-tabela-lancamentos>
+                    <table class="w-full border-collapse text-left text-sm" data-dn-tabela-lancamentos data-dn-sortable>
                         <thead>
                             <tr class="border-b border-border text-caption text-muted">
-                                <th class="py-2 pr-3 text-left font-medium whitespace-nowrap">Vencimento</th>
-                                <th class="py-2 px-3 text-left font-medium">Descrição</th>
-                                <th class="py-2 px-3 text-center font-medium whitespace-nowrap">Tipo</th>
-                                <th class="py-2 pl-3 text-center font-medium whitespace-nowrap">Valor</th>
+                                <th class="py-2 pr-3 text-left font-medium whitespace-nowrap" aria-sort="ascending">
+                                    <button type="button" data-dn-sort="vencimento" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                        <span>Vencimento</span>
+                                        <span data-dn-sort-icon aria-hidden="true">↑</span>
+                                    </button>
+                                </th>
+                                <th class="py-2 px-3 text-left font-medium" aria-sort="none">
+                                    <button type="button" data-dn-sort="descricao" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                        <span>Descrição</span>
+                                        <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                    </button>
+                                </th>
+                                <th class="py-2 px-3 text-center font-medium whitespace-nowrap" aria-sort="none">
+                                    <button type="button" data-dn-sort="tipo" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                        <span>Tipo</span>
+                                        <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                    </button>
+                                </th>
+                                <th class="py-2 pl-3 text-center font-medium whitespace-nowrap" aria-sort="none">
+                                    <button type="button" data-dn-sort="valor" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                        <span>Valor</span>
+                                        <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                    </button>
+                                </th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border/60">
@@ -385,13 +415,17 @@ if (! empty($pode['balanco'])) {
                                 $vencIso = substr((string) $l->data_vencimento, 0, 10);
                                 $vencido = $vencIso < $hoje;
                                 $descCompleta = trim((string) $l->descricao . ((string) $l->cliente_fornecedor !== '' ? ' · ' . $l->cliente_fornecedor : ''));
-                                $urlLanc = site_url('financeiro/lancamentos?id=' . (int) ($l->idLancamentos ?? 0));
+                                $urlLanc = site_url('financeiro/editarLancamento/' . (int) ($l->idLancamentos ?? 0));
                             ?>
                                 <tr
                                     data-dn-href="<?= e($urlLanc) ?>"
+                                    data-sort-vencimento="<?= e($vencIso) ?>"
+                                    data-sort-descricao="<?= e(mb_strtolower($descCompleta)) ?>"
+                                    data-sort-tipo="<?= e(mb_strtolower((string) $l->tipo)) ?>"
+                                    data-sort-valor="<?= e(number_format((float) $l->liquido, 2, '.', '')) ?>"
                                     tabindex="0"
                                     role="link"
-                                    aria-label="<?= e('Abrir lançamento ' . $descCompleta . ' em nova aba') ?>"
+                                    aria-label="<?= e('Editar lançamento ' . $descCompleta . ' em nova aba') ?>"
                                     class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
                                 >
                                     <td class="py-2.5 pr-3 text-left tabular-nums whitespace-nowrap">
@@ -478,26 +512,47 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 5) Pendências no Estoque ?>
+    <?php // 5) Pendências no Estoque (sem botão Ver todos + linha clicável para edição/controle em nova aba) ?>
     <?php if (! empty($pode['produtos'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-estoque">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="titulo-lista-estoque" class="text-heading-sm text-text">Pendências no Estoque</h2>
-                <?= component('button', ['label' => 'Ver todos', 'variant' => 'ghost', 'size' => 'sm', 'href' => site_url('produtos') . listagemQuery(['estoque' => 'baixo'])]) ?>
             </div>
-            <div class="mt-3">
-                <?= component('data-table', [
-                    'caption' => 'Todos os produtos no estoque mínimo ou abaixo',
-                    'dense' => true,
-                    'rows' => $dnEstoqueCritico,
-                    'columns' => [
-                        ['label' => 'Produto', 'class' => 'min-w-40 [overflow-wrap:anywhere]', 'render' => fn ($p) => component('link', ['label' => (string) $p->descricao, 'href' => site_url('produtos/visualizar/' . (int) $p->idProdutos)])],
-                        ['label' => 'Estoque', 'align' => 'right', 'nowrap' => true, 'render' => fn ($p) => (string) (int) $p->estoque],
-                        ['label' => 'Mínimo', 'align' => 'right', 'nowrap' => true, 'render' => fn ($p) => (string) (int) $p->estoqueMinimo],
-                        ['label' => 'Situação', 'nowrap' => true, 'render' => fn ($p) => component('pill-status', (int) $p->estoque <= 0 ? ['label' => 'Sem estoque', 'variant' => 'warning'] : ['label' => 'Baixo', 'variant' => 'warning'])],
-                    ],
-                    'empty' => component('empty-state', ['title' => 'Nenhum produto com estoque baixo', 'message' => 'Produtos no estoque mínimo ou abaixo aparecem aqui.', 'icon' => 'package', 'class' => 'border-0']),
-                ]) ?>
+            <div class="mt-3 overflow-x-auto">
+                <?php if ($dnEstoqueCritico === []) { ?>
+                    <?= component('empty-state', ['title' => 'Nenhum produto com estoque baixo', 'message' => 'Produtos no estoque mínimo ou abaixo aparecem aqui.', 'icon' => 'package', 'class' => 'border-0']) ?>
+                <?php } else { ?>
+                    <table class="w-full border-collapse text-left text-sm" data-dn-tabela-estoque>
+                        <thead>
+                            <tr class="border-b border-border text-caption text-muted">
+                                <th class="py-2 pr-3 text-left font-medium">Produto</th>
+                                <th class="py-2 px-3 text-right font-medium whitespace-nowrap">Estoque</th>
+                                <th class="py-2 px-3 text-right font-medium whitespace-nowrap">Mínimo</th>
+                                <th class="py-2 pl-3 text-center font-medium whitespace-nowrap">Situação</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-border/60">
+                            <?php foreach ($dnEstoqueCritico as $p) {
+                                $urlProduto = site_url('produtos/editar/' . (int) $p->idProdutos);
+                            ?>
+                                <tr
+                                    data-dn-href="<?= e($urlProduto) ?>"
+                                    tabindex="0"
+                                    role="link"
+                                    aria-label="<?= e('Editar produto ' . (string) $p->descricao . ' em nova aba') ?>"
+                                    class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
+                                >
+                                    <td class="py-2.5 pr-3 min-w-40 [overflow-wrap:anywhere] text-text font-medium"><?= e((string) $p->descricao) ?></td>
+                                    <td class="py-2.5 px-3 text-right tabular-nums text-text whitespace-nowrap"><?= e((string) (int) $p->estoque) ?></td>
+                                    <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= e((string) (int) $p->estoqueMinimo) ?></td>
+                                    <td class="py-2.5 pl-3 text-center whitespace-nowrap">
+                                        <?= component('pill-status', (int) $p->estoque <= 0 ? ['label' => 'Sem estoque', 'variant' => 'warning'] : ['label' => 'Baixo', 'variant' => 'warning']) ?>
+                                    </td>
+                                </tr>
+                            <?php } ?>
+                        </tbody>
+                    </table>
+                <?php } ?>
             </div>
         </section>
     <?php } ?>
