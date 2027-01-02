@@ -1,23 +1,38 @@
 (function () {
-    // 1) Filtro instantâneo pelo dropdown de status em Pedidos com Pendências
+    // 1) Filtro instantâneo pelo dropdown de status em Pedidos com Pendências (change + input)
     function initStatusFilter() {
-        document.addEventListener('change', function (e) {
-            var select = e.target;
-            if (!select || !select.matches('[data-dn-status-select]')) return;
+        function aplicarFiltro(select) {
+            if (!select) return;
+            var target = String(select.value || '__todos__').trim();
+            var tabela = document.querySelector('table[data-dn-tabela-pedidos]');
+            if (!tabela) return;
 
-            var target = String(select.value || '__todos__');
-            var rows = document.querySelectorAll('table[data-dn-tabela-pedidos] tbody tr[data-dn-status-id]');
+            var rows = tabela.querySelectorAll('tbody tr[data-dn-status-id]');
             var visiveis = 0;
 
             rows.forEach(function (row) {
-                var id = String(row.getAttribute('data-dn-status-id') || '');
-                var mostrar = (target === '__todos__' || id === target);
+                var id = String(row.getAttribute('data-dn-status-id') || '').trim();
+                var mostrar = (target === '__todos__' || target === '' || id === target);
                 row.hidden = !mostrar;
                 if (mostrar) visiveis++;
             });
 
             var vazio = document.querySelector('[data-dn-sem-resultado]');
             if (vazio) vazio.hidden = visiveis > 0;
+        }
+
+        document.addEventListener('change', function (e) {
+            var target = e.target;
+            if (!target || target.tagName !== 'SELECT') return;
+            if (target.id !== 'dn-filtro-status-pedidos' && !target.hasAttribute('data-dn-status-select')) return;
+            aplicarFiltro(target);
+        });
+
+        document.addEventListener('input', function (e) {
+            var target = e.target;
+            if (!target || target.tagName !== 'SELECT') return;
+            if (target.id !== 'dn-filtro-status-pedidos' && !target.hasAttribute('data-dn-status-select')) return;
+            aplicarFiltro(target);
         });
     }
 
