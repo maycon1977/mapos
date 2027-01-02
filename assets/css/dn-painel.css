@@ -94,16 +94,34 @@ p.dn-oculto,
     }
 }
 
-/* Controles de filtro/ordenação no celular */
-.dn-mobile-controls {
+/* Cabeçalho e controles de Pedidos com Pendências */
+.dn-pedidos-header {
     display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.dn-pedidos-title {
+    white-space: nowrap;
+}
+
+.dn-pedidos-controls {
+    display: flex;
+    flex-direction: column;
     gap: 0.5rem;
     width: 100%;
 }
 
-.dn-mobile-controls > * {
-    flex: 1 1 0%;
-    min-width: 0;
+@media (min-width: 640px) {
+    .dn-pedidos-header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .dn-pedidos-controls {
+        width: 16rem;
+        flex-shrink: 0;
+    }
 }
 
 /* Cartões mobile de Pedidos com Pendências e Lançamentos Pendentes */
