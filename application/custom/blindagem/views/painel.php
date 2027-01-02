@@ -25,7 +25,6 @@ $dnTermoPlural = $dnRenomearOsPedido ? 'Pedidos' : 'Ordens de serviço';
 $dnTermoPluralMin = $dnRenomearOsPedido ? 'pedidos' : 'ordens de serviço';
 $dnTermoCurto = $dnRenomearOsPedido ? 'Pedidos' : 'OS';
 $dnTermoSing = $dnRenomearOsPedido ? 'Pedido' : 'OS';
-$dnTermoSingArt = $dnRenomearOsPedido ? 'um pedido' : 'uma OS';
 $dnTermoNenhum = $dnRenomearOsPedido ? 'Nenhum pedido em aberto.' : 'Nenhuma OS em aberto.';
 $dnPodeVerValores = ! empty($pode['lancamentos']) || ! empty($pode['balanco']);
 
@@ -50,20 +49,25 @@ $contagemAbaClasse = static fn (string $variante): string => 'inline-flex min-w-
 $dnStatusLista = [];
 $dnStatusIdsExcluidos = [];
 $dnStatusNomesExcluidos = [];
+$dnStatusOrdemMapa = [];
 $dnTodosOsPedidos = [];
 $dnResumoStatus = [];
 $dnTotalQtdGeral = 0;
 $dnTotalValorGeral = 0.0;
+$dnTemDataAlteracao = $this->db->field_exists('dataAlteracao', 'os');
 
 if (! empty($pode['os'])) {
     $dnStatusLista = osStatusLista();
     $dnMapaCor = [];
+    $dnOrdemIdx = 1;
 
     foreach ($dnStatusLista as $st) {
+        $stId = (int) ($st->id ?? 0);
         $etapa = mb_strtolower(trim((string) ($st->etapa ?? '')));
         $nome = trim((string) $st->nome);
         $nomeMin = mb_strtolower($nome);
-        $dnMapaCor[(int) ($st->id ?? 0)] = (string) ($st->cor ?? 'neutral');
+        $dnMapaCor[$stId] = (string) ($st->cor ?? 'neutral');
+        $dnStatusOrdemMapa[$stId] = $dnOrdemIdx++;
 
         if (
             in_array($etapa, ['cancelada', 'cancelado', 'faturada', 'faturado', 'finalizada', 'finalizado'], true)
@@ -71,7 +75,7 @@ if (! empty($pode['os'])) {
             || strpos($nomeMin, 'faturad') !== false
         ) {
             if (isset($st->id)) {
-                $dnStatusIdsExcluidos[] = (int) $st->id;
+                $dnStatusIdsExcluidos[] = $stId;
             }
             $dnStatusNomesExcluidos[] = $nome;
         }
@@ -86,7 +90,11 @@ if (! empty($pode['os'])) {
     $dnTotalServicosSql = "(SELECT COALESCE(SUM({$dnValorServicoSql}), 0)"
         . ' FROM servicos_os LEFT JOIN servicos ON servicos.idServicos = servicos_os.servicos_id WHERE servicos_os.os_id = os.idOs)';
 
-    $this->db->select('os.idOs, os.dataInicial, os.dataFinal, os.descricaoProduto, os.status_id, os.faturado, os.desconto, os.valor_desconto, os.clientes_id');
+    $camposSelect = 'os.idOs, os.dataInicial, os.dataFinal, os.descricaoProduto, os.status_id, os.faturado, os.desconto, os.valor_desconto, os.clientes_id';
+    if ($dnTemDataAlteracao) {
+        $camposSelect .= ', os.dataAlteracao';
+    }
+    $this->db->select($camposSelect);
     $this->db->select(OS_STATUS_CAMPOS);
     $this->db->select('clientes.nomeCliente');
     $this->db->select($dnTotalProdutosSql . ' AS totalProdutos', false);
@@ -180,6 +188,23 @@ if (! empty($pode['lancamentos'])) {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Coleta blindada de TODOS os produtos com estoque crítico (sem limite)
+// -----------------------------------------------------------------------------
+$dnEstoqueCritico = [];
+if (! empty($pode['produtos'])) {
+    $this->db->select('idProdutos, descricao, estoque, estoqueMinimo');
+    $this->db->from('produtos');
+    $this->db->group_start();
+    $this->db->where('estoque <= estoqueMinimo', null, false);
+    $this->db->or_where('estoque <=', 0);
+    $this->db->group_end();
+    $this->db->order_by('estoque', 'ASC');
+    $this->db->order_by('descricao', 'ASC');
+    $dnQueryEst = $this->db->get();
+    $dnEstoqueCritico = $dnQueryEst ? $dnQueryEst->result() : [];
+}
+
 $dadosDoModulo = [];
 if (! empty($pode['balanco'])) {
     $dadosDoModulo['balanco'] = $balanco;
@@ -201,22 +226,22 @@ if (! empty($pode['balanco'])) {
         <?= component('alert', ['variant' => 'warning', 'message' => 'A pasta install ainda está no servidor. Ela já não funciona, mas apague-a do servidor para não deixar arquivos desnecessários expostos.']) ?>
     <?php } ?>
 
-    <?php // 1) Agenda de entregas (largura total, com respiro abaixo da data) ?>
+    <?php // 1) Agenda do Sistema (sem rótulo "Status" acima do dropdown) ?>
     <?php if (! empty($pode['os'])) { ?>
         <section class="<?= e($caixa) ?> mt-4 min-w-0" aria-labelledby="titulo-agenda">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h2 id="titulo-agenda" class="text-heading-sm text-text">Agenda de entregas</h2>
-                    <p class="text-caption text-muted"><?= e($dnTermoCurto . ' pela data final. Clique em ' . $dnTermoSingArt . ' para ver os detalhes.') ?></p>
+                    <h2 id="titulo-agenda" class="text-heading-sm text-text">Agenda do Sistema</h2>
+                    <p class="text-caption text-muted">Clique no campo correspondente para maiores detalhes</p>
                 </div>
                 <div class="sm:w-56">
                     <?= component('select', [
                         'name' => 'status',
                         'id' => 'agenda-status',
-                        'label' => 'Status',
+                        'label' => '',
                         'placeholder' => 'Todos os status',
                         'options' => array_column(array_map(static fn (object $s): array => ['nome' => $s->nome], $dnStatusLista), 'nome', 'nome'),
-                        'attrs' => ['data-agenda-status' => true],
+                        'attrs' => ['data-agenda-status' => true, 'aria-label' => 'Status'],
                     ]) ?>
                 </div>
             </div>
@@ -225,10 +250,10 @@ if (! empty($pode['balanco'])) {
             </div>
         </section>
 
-        <?php // 2) Lista de Pedidos (ordenação por coluna + linha inteira clicável em nova aba, sem botão Ver) ?>
+        <?php // 2) Pedidos com Pendências (ordenação por Status na ordem padrão do sistema, Início / Atualizado em, linha clicável) ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-os">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="titulo-lista-os" class="text-heading-sm text-text"><?= e($dnTermoPlural) ?></h2>
+                <h2 id="titulo-lista-os" class="text-heading-sm text-text">Pedidos com Pendências</h2>
                 <p class="text-caption text-muted">Clique em uma linha para abrir em nova aba.</p>
             </div>
 
@@ -265,20 +290,20 @@ if (! empty($pode['balanco'])) {
                                     </button>
                                 </th>
                                 <th class="py-2 px-3 font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="status" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                    <button type="button" data-dn-sort="status-ordem" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
                                         <span>Status</span>
                                         <span data-dn-sort-icon aria-hidden="true">↕</span>
                                     </button>
                                 </th>
                                 <th class="py-2 px-3 text-right font-medium" aria-sort="none">
                                     <button type="button" data-dn-sort="entrada" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Entrada</span>
+                                        <span>Início</span>
                                         <span data-dn-sort-icon aria-hidden="true">↕</span>
                                     </button>
                                 </th>
                                 <th class="py-2 px-3 text-right font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="entrega" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Entrega</span>
+                                    <button type="button" data-dn-sort="atualizado" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                        <span>Atualizado em</span>
                                         <span data-dn-sort-icon aria-hidden="true">↕</span>
                                     </button>
                                 </th>
@@ -297,10 +322,12 @@ if (! empty($pode['balanco'])) {
                                 $stId = (int) ($p->status_id ?? 0);
                                 $stNome = trim((string) ($p->status ?? ''));
                                 $stCor = $p->status_cor ?? ($dnMapaCor[$stId] ?? null);
+                                $stOrdem = $dnStatusOrdemMapa[$stId] ?? 9999;
                                 $pill = osStatusPill($stNome !== '' ? $stNome : 'Sem status', $stCor);
                                 $clienteNome = (string) ($p->nomeCliente ?? '');
-                                $entradaIso = ! empty($p->dataInicial) ? substr((string) $p->dataInicial, 0, 10) : '';
-                                $entregaIso = ! empty($p->dataFinal) ? substr((string) $p->dataFinal, 0, 10) : '';
+                                $inicioIso = ! empty($p->dataInicial) ? substr((string) $p->dataInicial, 0, 10) : '';
+                                $atualizadoRaw = ($dnTemDataAlteracao && ! empty($p->dataAlteracao)) ? $p->dataAlteracao : ($p->dataFinal ?? '');
+                                $atualizadoIso = $atualizadoRaw !== '' ? substr((string) $atualizadoRaw, 0, 10) : '';
                                 $urlPedido = site_url('os/visualizar/' . (int) $p->idOs);
                             ?>
                                 <tr
@@ -308,9 +335,9 @@ if (! empty($pode['balanco'])) {
                                     data-dn-href="<?= e($urlPedido) ?>"
                                     data-sort-num="<?= e((string) (int) $p->idOs) ?>"
                                     data-sort-cliente="<?= e(mb_strtolower($clienteNome)) ?>"
-                                    data-sort-status="<?= e(mb_strtolower($stNome !== '' ? $stNome : 'Sem status')) ?>"
-                                    data-sort-entrada="<?= e($entradaIso) ?>"
-                                    data-sort-entrega="<?= e($entregaIso) ?>"
+                                    data-sort-status-ordem="<?= e((string) $stOrdem) ?>"
+                                    data-sort-entrada="<?= e($inicioIso) ?>"
+                                    data-sort-atualizado="<?= e($atualizadoIso) ?>"
                                     data-sort-total="<?= e(number_format((float) $p->totalCalculado, 2, '.', '')) ?>"
                                     tabindex="0"
                                     role="link"
@@ -320,8 +347,8 @@ if (! empty($pode['balanco'])) {
                                     <td class="py-2.5 pr-3 tabular-nums font-semibold text-text">#<?= e((string) (int) $p->idOs) ?></td>
                                     <td class="py-2.5 px-3 [overflow-wrap:anywhere] text-text"><?= e($clienteNome !== '' ? $clienteNome : '—') ?></td>
                                     <td class="py-2.5 px-3 whitespace-nowrap"><?= component('pill-status', $pill) ?></td>
-                                    <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= $entradaIso !== '' ? e(dataBr($p->dataInicial)) : '—' ?></td>
-                                    <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= $entregaIso !== '' ? e(dataBr($p->dataFinal)) : '—' ?></td>
+                                    <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= $inicioIso !== '' ? e(dataBr($p->dataInicial)) : '—' ?></td>
+                                    <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= $atualizadoIso !== '' ? e(dataBr($atualizadoRaw)) : '—' ?></td>
                                     <?php if ($dnPodeVerValores) { ?>
                                         <td class="py-2.5 pl-3 text-right tabular-nums text-text whitespace-nowrap"><?= e(dinheiro($p->totalCalculado)) ?></td>
                                     <?php } ?>
@@ -360,7 +387,7 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 4) Balanço com 1 quadro único contendo Receitas, Despesas e Saldo lado a lado ?>
+    <?php // 4) Balanço com 1 quadro único em <table> para garantir Receitas, Despesas e Saldo na mesma linha no mobile e PC ?>
     <?php if (! empty($pode['balanco'])) {
         $dnReceitasAno = array_sum($balanco['receitas']);
         $dnDespesasAno = array_sum($balanco['despesas']);
@@ -387,19 +414,25 @@ if (! empty($pode['balanco'])) {
             </div>
 
             <?php if (! empty($pode['lancamentos'])) { ?>
-                <div class="mt-4 grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-surface-subtle/50">
-                    <div class="min-w-0 px-2.5 py-2 sm:px-4 sm:py-3">
-                        <p class="truncate text-[11px] sm:text-caption text-muted">Receitas</p>
-                        <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnReceitasAno)) ?></p>
-                    </div>
-                    <div class="min-w-0 px-2.5 py-2 sm:px-4 sm:py-3">
-                        <p class="truncate text-[11px] sm:text-caption text-muted">Despesas</p>
-                        <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnDespesasAno)) ?></p>
-                    </div>
-                    <div class="min-w-0 px-2.5 py-2 sm:px-4 sm:py-3">
-                        <p class="truncate text-[11px] sm:text-caption text-muted"><?= e('Saldo ' . $ano) ?></p>
-                        <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
-                    </div>
+                <div class="mt-4 overflow-hidden rounded-lg border border-border bg-surface-subtle/50">
+                    <table class="w-full table-fixed border-collapse">
+                        <tbody>
+                            <tr class="divide-x divide-border">
+                                <td class="px-2 py-2 sm:px-4 sm:py-3 align-top">
+                                    <p class="truncate text-[11px] sm:text-caption text-muted">Receitas</p>
+                                    <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnReceitasAno)) ?></p>
+                                </td>
+                                <td class="px-2 py-2 sm:px-4 sm:py-3 align-top">
+                                    <p class="truncate text-[11px] sm:text-caption text-muted">Despesas</p>
+                                    <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnDespesasAno)) ?></p>
+                                </td>
+                                <td class="px-2 py-2 sm:px-4 sm:py-3 align-top">
+                                    <p class="truncate text-[11px] sm:text-caption text-muted"><?= e('Saldo ' . $ano) ?></p>
+                                    <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             <?php } ?>
 
@@ -422,18 +455,18 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 5) Estoque baixo (largura total) ?>
+    <?php // 5) Pendências no Estoque (lista TODOS os itens críticos sem limite) ?>
     <?php if (! empty($pode['produtos'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-estoque">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="titulo-lista-estoque" class="text-heading-sm text-text">Estoque baixo</h2>
+                <h2 id="titulo-lista-estoque" class="text-heading-sm text-text">Pendências no Estoque</h2>
                 <?= component('button', ['label' => 'Ver todos', 'variant' => 'ghost', 'size' => 'sm', 'href' => site_url('produtos') . listagemQuery(['estoque' => 'baixo'])]) ?>
             </div>
             <div class="mt-3">
                 <?= component('data-table', [
-                    'caption' => 'Produtos no estoque mínimo ou abaixo',
+                    'caption' => 'Todos os produtos no estoque mínimo ou abaixo',
                     'dense' => true,
-                    'rows' => $estoque_lista,
+                    'rows' => $dnEstoqueCritico,
                     'columns' => [
                         ['label' => 'Produto', 'class' => 'min-w-40 [overflow-wrap:anywhere]', 'render' => fn ($p) => component('link', ['label' => (string) $p->descricao, 'href' => site_url('produtos/visualizar/' . (int) $p->idProdutos)])],
                         ['label' => 'Estoque', 'align' => 'right', 'nowrap' => true, 'render' => fn ($p) => (string) (int) $p->estoque],
