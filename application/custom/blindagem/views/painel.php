@@ -371,7 +371,7 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 3) Lançamentos Pendentes (com ordenação + clique abrindo edição do lançamento em nova aba) ?>
+    <?php // 3) Lançamentos Pendentes (com ordenação + clique abrindo edição em nova aba) ?>
     <?php if (! empty($pode['lancamentos'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-lancamentos">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -415,7 +415,7 @@ if (! empty($pode['balanco'])) {
                                 $vencIso = substr((string) $l->data_vencimento, 0, 10);
                                 $vencido = $vencIso < $hoje;
                                 $descCompleta = trim((string) $l->descricao . ((string) $l->cliente_fornecedor !== '' ? ' · ' . $l->cliente_fornecedor : ''));
-                                $urlLanc = site_url('financeiro/editarLancamento/' . (int) ($l->idLancamentos ?? 0));
+                                $urlLanc = site_url('financeiro/editar/' . (int) ($l->idLancamentos ?? 0));
                             ?>
                                 <tr
                                     data-dn-href="<?= e($urlLanc) ?>"
@@ -512,7 +512,7 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 5) Pendências no Estoque (sem botão Ver todos + linha clicável para edição/controle em nova aba) ?>
+    <?php // 5) Pendências no Estoque (sem botão Ver todos + linha clicável para visualizar/controle em nova aba) ?>
     <?php if (! empty($pode['produtos'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-estoque">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -533,13 +533,13 @@ if (! empty($pode['balanco'])) {
                         </thead>
                         <tbody class="divide-y divide-border/60">
                             <?php foreach ($dnEstoqueCritico as $p) {
-                                $urlProduto = site_url('produtos/editar/' . (int) $p->idProdutos);
+                                $urlProduto = site_url('produtos/visualizar/' . (int) $p->idProdutos);
                             ?>
                                 <tr
                                     data-dn-href="<?= e($urlProduto) ?>"
                                     tabindex="0"
                                     role="link"
-                                    aria-label="<?= e('Editar produto ' . (string) $p->descricao . ' em nova aba') ?>"
+                                    aria-label="<?= e('Visualizar produto ' . (string) $p->descricao . ' em nova aba') ?>"
                                     class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
                                 >
                                     <td class="py-2.5 pr-3 min-w-40 [overflow-wrap:anywhere] text-text font-medium"><?= e((string) $p->descricao) ?></td>
