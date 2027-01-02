@@ -3,13 +3,19 @@
  * Painel inicial customizado (blindado em application/custom/blindagem/views/painel.php).
  *
  * - Opção A: consulta dados extras via $this->db usando a estrutura real do Map-OS sem modificar Mapos.php.
- * - Compatível com CSP (script-src 'self' e style-src sem unsafe-inline): sem style="" e sem JS inline; interações em assets/js/dn-painel.js.
+ * - Compatível com CSP (script-src 'self' e style-src sem unsafe-inline): sem style="" e sem JS inline; interações em assets/js/dn-painel.js e estilos próprios em assets/css/dn-painel.css.
  *
  * @var string              $hoje
  * @var array<string, bool> $pode
  * @var bool                $instalador_no_servidor
  * @var list<string>        $avisos_sistema
  */
+
+// Cache-busting automático para CSS e JS
+$dnCssPath = FCPATH . 'assets/css/dn-painel.css';
+$dnJsPath = FCPATH . 'assets/js/dn-painel.js';
+$dnCssVer = is_file($dnCssPath) ? (string) filemtime($dnCssPath) : (string) time();
+$dnJsVer = is_file($dnJsPath) ? (string) filemtime($dnJsPath) : (string) time();
 
 // [DOUTORNERD_HOOK] Lê flags de ocultação de Vendas
 $dnOcultarVendas = false;
@@ -212,6 +218,8 @@ if (! empty($pode['balanco'])) {
     $dadosDoModulo['balanco'] = $balanco;
 }
 ?>
+<link rel="stylesheet" href="<?= e(base_url('assets/css/dn-painel.css') . '?v=' . $dnCssVer) ?>">
+
 <div id="dn-painel-root" class="flex flex-col gap-4 pt-2 pb-8" <?= js_module('painel/painel') ?>>
     <header class="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -347,7 +355,7 @@ if (! empty($pode['balanco'])) {
                             <?php } ?>
                         </tbody>
                     </table>
-                    <p data-dn-sem-resultado hidden class="py-8 text-center text-caption text-muted">Nenhum pedido com este status.</p>
+                    <p data-dn-sem-resultado hidden class="dn-oculto py-8 text-center text-caption text-muted">Nenhum pedido com este status.</p>
                 <?php } ?>
             </div>
         </section>
@@ -434,16 +442,16 @@ if (! empty($pode['balanco'])) {
                         <tbody>
                             <tr class="divide-x divide-border">
                                 <td class="px-2 py-2.5 sm:px-5 sm:py-5 text-center align-middle">
-                                    <p class="truncate text-[11px] sm:text-2xl text-muted">Receitas</p>
-                                    <p class="text-xs sm:text-4xl md:text-5xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnReceitasAno)) ?></p>
+                                    <p class="dn-balanco-label truncate">Receitas</p>
+                                    <p class="dn-balanco-valor text-text"><?= e(dinheiro($dnReceitasAno)) ?></p>
                                 </td>
                                 <td class="px-2 py-2.5 sm:px-5 sm:py-5 text-center align-middle">
-                                    <p class="truncate text-[11px] sm:text-2xl text-muted">Despesas</p>
-                                    <p class="text-xs sm:text-4xl md:text-5xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnDespesasAno)) ?></p>
+                                    <p class="dn-balanco-label truncate">Despesas</p>
+                                    <p class="dn-balanco-valor text-text"><?= e(dinheiro($dnDespesasAno)) ?></p>
                                 </td>
                                 <td class="px-2 py-2.5 sm:px-5 sm:py-5 text-center align-middle">
-                                    <p class="truncate text-[11px] sm:text-2xl text-muted"><?= e('Saldo ' . $ano) ?></p>
-                                    <p class="text-xs sm:text-4xl md:text-5xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
+                                    <p class="dn-balanco-label truncate"><?= e('Saldo ' . $ano) ?></p>
+                                    <p class="dn-balanco-valor text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
                                 </td>
                             </tr>
                         </tbody>
@@ -529,4 +537,4 @@ if (! empty($pode['balanco'])) {
     ]) ?>
 <?php } ?>
 
-<script src="<?= e(base_url('assets/js/dn-painel.js')) ?>" defer></script>
+<script src="<?= e(base_url('assets/js/dn-painel.js') . '?v=' . $dnJsVer) ?>" defer></script>
