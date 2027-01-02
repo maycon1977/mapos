@@ -1,19 +1,14 @@
 (function () {
-    // 1) Filtro instantâneo das abas da Lista de Pedidos (delegado, sem inline style)
-    function initTabs() {
-        document.addEventListener('click', function (e) {
-            var tab = e.target.closest('[data-dn-tabs] [data-dn-tab]');
-            if (!tab) return;
+    // 1) Filtro instantâneo pelo dropdown de status em Pedidos com Pendências
+    function initStatusFilter() {
+        document.addEventListener('change', function (e) {
+            var select = e.target;
+            if (!select || !select.matches('[data-dn-status-select]')) return;
 
-            var container = tab.closest('[data-dn-tabs]');
-            var target = String(tab.getAttribute('data-dn-tab') || '');
-
-            container.querySelectorAll('[data-dn-tab]').forEach(function (t) {
-                t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
-            });
-
+            var target = String(select.value || '__todos__');
             var rows = document.querySelectorAll('table[data-dn-tabela-pedidos] tbody tr[data-dn-status-id]');
             var visiveis = 0;
+
             rows.forEach(function (row) {
                 var id = String(row.getAttribute('data-dn-status-id') || '');
                 var mostrar = (target === '__todos__' || id === target);
@@ -108,11 +103,11 @@
         });
     }
 
-    // 3) Linha inteira clicável na Lista de Pedidos (abre em nova aba)
+    // 3) Linha inteira clicável em Pedidos e Lançamentos Pendentes (abre em nova aba)
     function initRowClick() {
         document.addEventListener('click', function (e) {
             if (e.target.closest('thead')) return;
-            var row = e.target.closest('table[data-dn-tabela-pedidos] tbody tr[data-dn-href]');
+            var row = e.target.closest('tr[data-dn-href]');
             if (!row) return;
             var url = row.getAttribute('data-dn-href');
             if (url) {
@@ -122,7 +117,7 @@
 
         document.addEventListener('keydown', function (e) {
             if (e.key !== 'Enter' && e.key !== ' ') return;
-            var row = e.target.closest('table[data-dn-tabela-pedidos] tbody tr[data-dn-href]');
+            var row = e.target.closest('tr[data-dn-href]');
             if (!row) return;
             e.preventDefault();
             var url = row.getAttribute('data-dn-href');
@@ -150,7 +145,7 @@
         });
     }
 
-    initTabs();
+    initStatusFilter();
     initSort();
     initRowClick();
     initBalancoAno();
