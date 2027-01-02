@@ -228,14 +228,11 @@ if (! empty($pode['balanco'])) {
         <?= component('alert', ['variant' => 'warning', 'message' => 'A pasta install ainda está no servidor. Ela já não funciona, mas apague-a do servidor para não deixar arquivos desnecessários expostos.']) ?>
     <?php } ?>
 
-    <?php // 1) Agenda dos Pedidos (select nativo sem tag <label> para não aparecer a palavra "Status") ?>
+    <?php // 1) Agenda dos Pedidos ?>
     <?php if (! empty($pode['os'])) { ?>
         <section class="<?= e($caixa) ?> mt-4 min-w-0" aria-labelledby="titulo-agenda">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <h2 id="titulo-agenda" class="text-heading-sm text-text">Agenda dos Pedidos</h2>
-                    <p class="text-caption text-muted">Clique no campo correspondente para maiores detalhes</p>
-                </div>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h2 id="titulo-agenda" class="text-heading-sm text-text">Agenda dos Pedidos</h2>
                 <div class="sm:w-56">
                     <select id="agenda-status" name="status" data-agenda-status aria-label="Status dos Pedidos" class="<?= e($selectNativoClasse) ?>">
                         <option value="">Todos os status</option>
@@ -250,13 +247,10 @@ if (! empty($pode['balanco'])) {
             </div>
         </section>
 
-        <?php // 2) Pedidos com Pendências (dropdown de etapas alinhado à direita do título) ?>
+        <?php // 2) Pedidos com Pendências ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-os">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h2 id="titulo-lista-os" class="text-heading-sm text-text">Pedidos com Pendências</h2>
-                    <p class="text-caption text-muted">Clique em uma linha para abrir em nova aba.</p>
-                </div>
+                <h2 id="titulo-lista-os" class="text-heading-sm text-text">Pedidos com Pendências</h2>
                 <div class="sm:w-64">
                     <select id="dn-filtro-status-pedidos" data-dn-status-select aria-label="Filtrar pedidos por status" class="<?= e($selectNativoClasse) ?>">
                         <option value="__todos__"><?= e('Todos os ' . $dnTermoPlural . ' (' . $dnTotalQtdGeral . ')') ?></option>
@@ -359,12 +353,11 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 3) Lançamentos Pendentes (Vencimento à esquerda, Tipo e Valor centralizados + linha clicável em nova aba) ?>
+    <?php // 3) Lançamentos Pendentes ?>
     <?php if (! empty($pode['lancamentos'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-lancamentos">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="titulo-lista-lancamentos" class="text-heading-sm text-text">Lançamentos Pendentes</h2>
-                <p class="text-caption text-muted">Clique em uma linha para abrir em nova aba.</p>
             </div>
             <div class="mt-3 overflow-x-auto">
                 <?php if ($dnLancamentosPendentes === []) { ?>
@@ -414,27 +407,22 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 4) Balanço com 1 quadro único em <table> centralizado (celular ideal, tablet/PC 50%+ maior) ?>
+    <?php // 4) Balanço ?>
     <?php if (! empty($pode['balanco'])) {
         $dnReceitasAno = array_sum($balanco['receitas']);
         $dnDespesasAno = array_sum($balanco['despesas']);
         $dnSaldoAno = array_sum($balanco['saldo']);
     ?>
         <section class="<?= e($caixa) ?> min-w-0 scroll-mt-4" aria-labelledby="titulo-balanco">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                    <h2 id="titulo-balanco" class="text-heading-sm text-text"><?= e('Balanço de ' . $ano) ?></h2>
-                    <p class="text-caption text-muted">Receitas e despesas pagas, pelo mês do pagamento.</p>
-                </div>
-                <form method="get" action="<?= e(site_url('mapos') . '#titulo-balanco') ?>" class="flex items-end gap-2">
-                    <div class="w-32">
-                        <?= component('select', [
-                            'name' => 'ano',
-                            'id' => 'balanco-ano',
-                            'label' => 'Ano',
-                            'options' => array_combine(array_map('strval', $anos), array_map('strval', $anos)),
-                            'selected' => (string) $ano,
-                        ]) ?>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <h2 id="titulo-balanco" class="text-heading-sm text-text"><?= e('Balanço de ' . $ano) ?></h2>
+                <form method="get" action="<?= e(site_url('mapos') . '#titulo-balanco') ?>" class="flex items-center gap-2">
+                    <div class="w-28">
+                        <select id="balanco-ano" name="ano" aria-label="Ano do balanço" class="<?= e($selectNativoClasse) ?>">
+                            <?php foreach ($anos as $opcaoAno) { ?>
+                                <option value="<?= e((string) $opcaoAno) ?>" <?= (string) $opcaoAno === (string) $ano ? 'selected' : '' ?>><?= e((string) $opcaoAno) ?></option>
+                            <?php } ?>
+                        </select>
                     </div>
                     <?= component('button', ['label' => 'Ver', 'type' => 'submit', 'variant' => 'outline', 'size' => 'sm']) ?>
                 </form>
@@ -445,17 +433,17 @@ if (! empty($pode['balanco'])) {
                     <table class="w-full table-fixed border-collapse">
                         <tbody>
                             <tr class="divide-x divide-border">
-                                <td class="px-2 py-2.5 sm:px-5 sm:py-4 text-center align-middle">
-                                    <p class="truncate text-[11px] sm:text-base text-muted">Receitas</p>
-                                    <p class="text-xs sm:text-2xl md:text-3xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnReceitasAno)) ?></p>
+                                <td class="px-2 py-2.5 sm:px-5 sm:py-5 text-center align-middle">
+                                    <p class="truncate text-[11px] sm:text-2xl text-muted">Receitas</p>
+                                    <p class="text-xs sm:text-4xl md:text-5xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnReceitasAno)) ?></p>
                                 </td>
-                                <td class="px-2 py-2.5 sm:px-5 sm:py-4 text-center align-middle">
-                                    <p class="truncate text-[11px] sm:text-base text-muted">Despesas</p>
-                                    <p class="text-xs sm:text-2xl md:text-3xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnDespesasAno)) ?></p>
+                                <td class="px-2 py-2.5 sm:px-5 sm:py-5 text-center align-middle">
+                                    <p class="truncate text-[11px] sm:text-2xl text-muted">Despesas</p>
+                                    <p class="text-xs sm:text-4xl md:text-5xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnDespesasAno)) ?></p>
                                 </td>
-                                <td class="px-2 py-2.5 sm:px-5 sm:py-4 text-center align-middle">
-                                    <p class="truncate text-[11px] sm:text-base text-muted"><?= e('Saldo ' . $ano) ?></p>
-                                    <p class="text-xs sm:text-2xl md:text-3xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
+                                <td class="px-2 py-2.5 sm:px-5 sm:py-5 text-center align-middle">
+                                    <p class="truncate text-[11px] sm:text-2xl text-muted"><?= e('Saldo ' . $ano) ?></p>
+                                    <p class="text-xs sm:text-4xl md:text-5xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
                                 </td>
                             </tr>
                         </tbody>
@@ -482,7 +470,7 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 5) Pendências no Estoque (lista TODOS os itens críticos sem limite) ?>
+    <?php // 5) Pendências no Estoque ?>
     <?php if (! empty($pode['produtos'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-estoque">
             <div class="flex flex-wrap items-center justify-between gap-2">
