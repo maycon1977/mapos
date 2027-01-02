@@ -1,5 +1,5 @@
 (function () {
-    // 1) Renomeia "OS XXXX" -> "Pedido XXXX" automaticamente na Agenda (Mês e Lista)
+    // 1) Renomeia "OS X" / "OS #X" / "OS: X" -> "Pedido X" na Agenda (Mês e Lista)
     function initAgendaRename() {
         var agenda = document.querySelector('.painel-agenda');
         if (!agenda) return;
@@ -8,8 +8,9 @@
             var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
             var node;
             while ((node = walker.nextNode())) {
-                if (node.nodeValue && /\bOS\s*#?\s*\d+/i.test(node.nodeValue)) {
-                    node.nodeValue = node.nodeValue.replace(/\bOS\s*#?\s*(\d+)/gi, 'Pedido $1');
+                var txt = node.nodeValue;
+                if (txt && /\bO\.?\s*S\.?\s*[:#-]?\s*\d+/i.test(txt)) {
+                    node.nodeValue = txt.replace(/\bO\.?\s*S\.?\s*[:#-]?\s*(\d+)/gi, 'Pedido $1');
                 }
             }
         }
@@ -38,15 +39,15 @@
             rows.forEach(function (row) {
                 var id = String(row.getAttribute('data-dn-status-id') || '').trim();
                 var mostrar = (target === '__todos__' || target === '' || id === target);
+                row.classList.toggle('dn-oculto', !mostrar);
                 row.hidden = !mostrar;
-                row.classList.toggle('hidden', !mostrar);
                 if (mostrar) visiveis++;
             });
 
             var vazio = document.querySelector('[data-dn-sem-resultado]');
             if (vazio) {
+                vazio.classList.toggle('dn-oculto', visiveis > 0);
                 vazio.hidden = visiveis > 0;
-                vazio.classList.toggle('hidden', visiveis > 0);
             }
         }
 
@@ -65,7 +66,7 @@
         });
     }
 
-    // 3) Ordenação ascendente/descendente na Lista de Pedidos (delegada + fallback de toque para celular)
+    // 3) Ordenação ascendente/descendente na Lista de Pedidos
     function initSort() {
         var currentKey = 'num';
         var currentDir = 'desc';
@@ -150,7 +151,7 @@
     // 4) Linha inteira clicável em Pedidos e Lançamentos Pendentes (abre em nova aba)
     function initRowClick() {
         document.addEventListener('click', function (e) {
-            if (e.target.closest('thead')) return;
+            if (e.target.closest('thead') || e.target.closest('a, button, select, input')) return;
             var row = e.target.closest('tr[data-dn-href]');
             if (!row) return;
             var url = row.getAttribute('data-dn-href');
@@ -171,7 +172,7 @@
         });
     }
 
-    // 5) Troca automática do ano no Balanço (delegada no document)
+    // 5) Troca automática do ano no Balanço
     function initBalancoAno() {
         document.addEventListener('change', function (e) {
             var target = e.target;
