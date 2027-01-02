@@ -2,7 +2,42 @@
 
 /* Garante que linhas filtradas sumam mesmo se o CSS da tabela definir display */
 tr.dn-oculto,
-p.dn-oculto {
+p.dn-oculto,
+.dn-oculto {
+    display: none !important;
+}
+
+/* Agenda modo Lista: cabeçalho de dia clicável para expandir/recolher */
+.painel-agenda .fc-list-day {
+    cursor: pointer;
+    user-select: none;
+}
+
+.painel-agenda .fc-list-day-cushion {
+    position: relative;
+    padding-right: 2.25rem !important;
+}
+
+.dn-agenda-toggle-icon {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--color-border, #cbd5e1);
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-text, #0f172a);
+    background: var(--color-surface, #ffffff);
+}
+
+.painel-agenda tr.dn-agenda-recolhido {
     display: none !important;
 }
 
@@ -25,19 +60,113 @@ p.dn-oculto {
 /* Tablet e PC (>= 640px): títulos mantidos, valores reduzidos para 50% da anterior */
 @media (min-width: 640px) {
     .dn-balanco-label {
-        font-size: 1.125rem; /* mantido ~18px */
+        font-size: 1.125rem;
     }
     .dn-balanco-valor {
-        font-size: 0.9375rem; /* 50% de 1.875rem (~15px) */
+        font-size: 0.9375rem;
     }
 }
 
 /* PC grande (>= 1024px) */
 @media (min-width: 1024px) {
     .dn-balanco-label {
-        font-size: 1.25rem; /* mantido ~20px */
+        font-size: 1.25rem;
     }
     .dn-balanco-valor {
-        font-size: 1.125rem; /* 50% de 2.25rem (~18px) */
+        font-size: 1.125rem;
     }
+}
+
+/* Visibilidade responsiva dos blocos Desktop vs Mobile (sem depender do build do Tailwind) */
+.dn-mobile-only {
+    display: block;
+}
+.dn-desktop-only {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    .dn-mobile-only {
+        display: none !important;
+    }
+    .dn-desktop-only {
+        display: block !important;
+    }
+}
+
+/* Controles de filtro/ordenação no celular */
+.dn-mobile-controls {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.dn-mobile-controls > * {
+    flex: 1 1 0%;
+    min-width: 0;
+}
+
+/* Cartões mobile de Pedidos com Pendências e Lançamentos Pendentes */
+.dn-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.dn-mobile-card {
+    border: 1px solid var(--color-border, #e2e8f0);
+    border-radius: 0.625rem;
+    padding: 0.7rem 0.8rem;
+    background: var(--color-surface, #ffffff);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.dn-mobile-card:active {
+    opacity: 0.85;
+}
+
+.dn-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.dn-card-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.dn-card-right {
+    flex: 0 0 auto;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.dn-card-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--color-text, #0f172a);
+    overflow-wrap: anywhere;
+}
+
+.dn-card-meta {
+    font-size: 0.78rem;
+    color: var(--color-muted, #64748b);
+    font-variant-numeric: tabular-nums;
+}
+
+.dn-card-valor {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text, #0f172a);
+    font-variant-numeric: tabular-nums;
 }
