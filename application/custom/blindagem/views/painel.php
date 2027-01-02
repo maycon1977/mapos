@@ -172,27 +172,39 @@ if (! empty($pode['os'])) {
 }
 
 // -----------------------------------------------------------------------------
-// Coleta blindada de TODOS os lançamentos pendentes (sem limite de qt ou prazo)
+// Coleta blindada de TODOS os lançamentos pendentes (verificando colunas)
 // -----------------------------------------------------------------------------
-$dnLancamentosPendentes = [];
+$dnLancamentosPendentes = $lancamentos_lista ?? [];
 if (! empty($pode['lancamentos'])) {
-    $this->db->select('lancamentos.idLancamentos, lancamentos.descricao, lancamentos.cliente_fornecedor, lancamentos.data_vencimento, lancamentos.tipo, lancamentos.valor, lancamentos.desconto, lancamentos.valor_desconto');
-    $this->db->from('lancamentos');
-    $this->db->where('lancamentos.baixado', 0);
-    $this->db->order_by('lancamentos.data_vencimento', 'ASC');
-    $dnQueryLanc = $this->db->get();
-    $dnLancamentosPendentes = $dnQueryLanc ? $dnQueryLanc->result() : [];
+    $camposLanc = ['idLancamentos', 'descricao', 'cliente_fornecedor', 'data_vencimento', 'tipo', 'valor'];
+    $temValorDescontoLanc = $this->db->field_exists('valor_desconto', 'lancamentos');
+    $temDescontoLanc = $this->db->field_exists('desconto', 'lancamentos');
+    if ($temValorDescontoLanc) {
+        $camposLanc[] = 'valor_desconto';
+    }
+    if ($temDescontoLanc) {
+        $camposLanc[] = 'desconto';
+    }
 
-    foreach ($dnLancamentosPendentes as $l) {
-        $l->liquido = (float) ($l->valor_desconto ?? 0) > 0 ? (float) $l->valor_desconto : (float) ($l->valor ?? 0);
+    $this->db->select(implode(', ', $camposLanc));
+    $this->db->from('lancamentos');
+    $this->db->where('baixado', 0);
+    $this->db->order_by('data_vencimento', 'ASC');
+    $dnQueryLanc = $this->db->get();
+    if ($dnQueryLanc) {
+        $dnLancamentosPendentes = $dnQueryLanc->result();
+        foreach ($dnLancamentosPendentes as $l) {
+            $vd = $temValorDescontoLanc ? (float) ($l->valor_desconto ?? 0) : 0.0;
+            $l->liquido = $vd > 0 ? $vd : (float) ($l->valor ?? 0);
+        }
     }
 }
 
 // -----------------------------------------------------------------------------
-// Coleta blindada de TODOS os produtos com estoque crítico (sem limite)
+// Coleta blindada de TODOS os produtos com estoque crítico (verificando colunas)
 // -----------------------------------------------------------------------------
-$dnEstoqueCritico = [];
-if (! empty($pode['produtos'])) {
+$dnEstoqueCritico = $estoque_lista ?? [];
+if (! empty($pode['produtos']) && $this->db->field_exists('estoqueMinimo', 'produtos')) {
     $this->db->select('idProdutos, descricao, estoque, estoqueMinimo');
     $this->db->from('produtos');
     $this->db->group_start();
@@ -202,7 +214,9 @@ if (! empty($pode['produtos'])) {
     $this->db->order_by('estoque', 'ASC');
     $this->db->order_by('descricao', 'ASC');
     $dnQueryEst = $this->db->get();
-    $dnEstoqueCritico = $dnQueryEst ? $dnQueryEst->result() : [];
+    if ($dnQueryEst) {
+        $dnEstoqueCritico = $dnQueryEst->result();
+    }
 }
 
 $dadosDoModulo = [];
