@@ -381,7 +381,7 @@ if (! empty($pode['balanco'])) {
                         </table>
                     </div>
 
-                    <?php // Versão Mobile (cartões de 3 linhas, sem scroll horizontal) ?>
+                    <?php // Versão Mobile (cartões coloridos conforme status, 3 linhas, sem scroll horizontal) ?>
                     <div class="dn-mobile-only dn-mobile-list" data-dn-pedidos-mobile>
                         <?php foreach ($dnTodosOsPedidos as $p) {
                             $stId = (int) ($p->status_id ?? 0);
@@ -389,6 +389,7 @@ if (! empty($pode['balanco'])) {
                             $stCor = $p->status_cor ?? ($dnMapaCor[$stId] ?? null);
                             $stOrdem = $dnStatusOrdemMapa[$stId] ?? 9999;
                             $pill = osStatusPill($stNome !== '' ? $stNome : 'Sem status', $stCor);
+                            $cardVariantClass = 'dn-card-' . ($pill['variant'] ?? 'neutral');
                             $clienteNome = (string) ($p->nomeCliente ?? '');
                             $atualizadoRaw = ($dnTemDataAlteracao && ! empty($p->dataAlteracao)) ? $p->dataAlteracao : ($p->dataFinal ?? '');
                             $atualizadoIso = $atualizadoRaw !== '' ? substr((string) $atualizadoRaw, 0, 10) : '';
@@ -396,7 +397,7 @@ if (! empty($pode['balanco'])) {
                             $urlPedido = site_url('os/visualizar/' . (int) $p->idOs);
                         ?>
                             <div
-                                class="dn-mobile-card"
+                                class="dn-mobile-card <?= e($cardVariantClass) ?>"
                                 data-dn-status-id="<?= e((string) $stId) ?>"
                                 data-dn-href="<?= e($urlPedido) ?>"
                                 data-sort-num="<?= e((string) (int) $p->idOs) ?>"
@@ -520,16 +521,17 @@ if (! empty($pode['balanco'])) {
                         </table>
                     </div>
 
-                    <?php // Versão Mobile (cartões de 2 linhas, sem "em", sem "Venc." e sem marcador) ?>
+                    <?php // Versão Mobile (cartões coloridos conforme vencimento/tipo, 2 linhas) ?>
                     <div class="dn-mobile-only dn-mobile-list" data-dn-lancamentos-mobile>
                         <?php foreach ($dnLancamentosPendentes as $l) {
                             $vencIso = substr((string) $l->data_vencimento, 0, 10);
                             $vencido = $vencIso < $hoje;
                             $descCompleta = trim((string) $l->descricao . ((string) $l->cliente_fornecedor !== '' ? ' · ' . $l->cliente_fornecedor : ''));
                             $urlLanc = site_url('financeiro/editar/' . (int) ($l->idLancamentos ?? 0));
+                            $lancCardClass = $vencido ? 'dn-card-warning' : ($l->tipo === 'receita' ? 'dn-card-info' : 'dn-card-neutral');
                         ?>
                             <div
-                                class="dn-mobile-card"
+                                class="dn-mobile-card <?= e($lancCardClass) ?>"
                                 data-dn-href="<?= e($urlLanc) ?>"
                                 data-sort-vencimento="<?= e($vencIso) ?>"
                                 data-sort-descricao="<?= e(mb_strtolower($descCompleta)) ?>"
@@ -693,16 +695,17 @@ if (! empty($pode['balanco'])) {
                         </table>
                     </div>
 
-                    <?php // Versão Mobile (4 linhas únicas, sem títulos de tabela) ?>
+                    <?php // Versão Mobile (cartões coloridos conforme situação, 4 linhas únicas) ?>
                     <div class="dn-mobile-only dn-mobile-list" data-dn-estoque-mobile>
                         <?php foreach ($dnEstoqueCritico as $p) {
                             $urlProduto = site_url('produtos/visualizar/' . (int) $p->idProdutos);
                             $nomeProd = (string) $p->descricao;
                             $estAtual = (int) $p->estoque;
                             $estMin = (int) $p->estoqueMinimo;
+                            $estCardClass = $estAtual <= 0 ? 'dn-card-danger' : 'dn-card-warning';
                         ?>
                             <div
-                                class="dn-mobile-card"
+                                class="dn-mobile-card <?= e($estCardClass) ?>"
                                 data-dn-href="<?= e($urlProduto) ?>"
                                 data-sort-produto="<?= e(mb_strtolower($nomeProd)) ?>"
                                 data-sort-estoque="<?= e((string) $estAtual) ?>"
