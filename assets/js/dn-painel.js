@@ -1,14 +1,13 @@
 (function () {
-    // 1) Filtro instantâneo das abas da Lista de Pedidos (sem inline style, 100% compatível com CSP)
+    // 1) Filtro instantâneo das abas da Lista de Pedidos (delegado, sem inline style)
     function initTabs() {
-        var container = document.querySelector('[data-dn-tabs]');
-        if (!container) return;
-
-        container.addEventListener('click', function (e) {
-            var tab = e.target.closest('[data-dn-tab]');
+        document.addEventListener('click', function (e) {
+            var tab = e.target.closest('[data-dn-tabs] [data-dn-tab]');
             if (!tab) return;
 
+            var container = tab.closest('[data-dn-tabs]');
             var target = String(tab.getAttribute('data-dn-tab') || '');
+
             container.querySelectorAll('[data-dn-tab]').forEach(function (t) {
                 t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
             });
@@ -27,83 +26,76 @@
         });
     }
 
-    // 2) Ordenação ascendente/descendente em cada coluna da Lista de Pedidos
+    // 2) Ordenação ascendente/descendente na Lista de Pedidos (delegada no document)
     function initSort() {
-        var table = document.querySelector('table[data-dn-tabela-pedidos]');
-        if (!table) return;
-
-        var tbody = table.querySelector('tbody');
-        var sortButtons = table.querySelectorAll('th button[data-dn-sort]');
-        if (!tbody || !sortButtons.length) return;
-
         var currentKey = 'num';
         var currentDir = 'desc';
 
-        sortButtons.forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var key = btn.getAttribute('data-dn-sort');
-                if (!key) return;
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('table[data-dn-tabela-pedidos] thead button[data-dn-sort]');
+            if (!btn) return;
 
-                if (currentKey === key) {
-                    currentDir = currentDir === 'asc' ? 'desc' : 'asc';
-                } else {
-                    currentKey = key;
-                    currentDir = 'asc';
+            var table = btn.closest('table[data-dn-tabela-pedidos]');
+            var tbody = table ? table.querySelector('tbody') : null;
+            if (!table || !tbody) return;
+
+            var key = btn.getAttribute('data-dn-sort');
+            if (!key) return;
+
+            if (currentKey === key) {
+                currentDir = currentDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentKey = key;
+                currentDir = 'asc';
+            }
+
+            table.querySelectorAll('thead th').forEach(function (th) {
+                th.setAttribute('aria-sort', 'none');
+                var icon = th.querySelector('[data-dn-sort-icon]');
+                if (icon) icon.textContent = '↕';
+            });
+
+            var activeTh = btn.closest('th');
+            if (activeTh) {
+                activeTh.setAttribute('aria-sort', currentDir === 'asc' ? 'ascending' : 'descending');
+            }
+            var activeIcon = btn.querySelector('[data-dn-sort-icon]');
+            if (activeIcon) {
+                activeIcon.textContent = currentDir === 'asc' ? '↑' : '↓';
+            }
+
+            var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-dn-status-id]'));
+            var isNumeric = (key === 'num' || key === 'total');
+
+            rows.sort(function (a, b) {
+                var valA = a.getAttribute('data-sort-' + key) || '';
+                var valB = b.getAttribute('data-sort-' + key) || '';
+
+                if (isNumeric) {
+                    var numA = parseFloat(valA) || 0;
+                    var numB = parseFloat(valB) || 0;
+                    return currentDir === 'asc' ? numA - numB : numB - numA;
                 }
 
-                // Atualiza ícones e aria-sort
-                table.querySelectorAll('thead th').forEach(function (th) {
-                    th.setAttribute('aria-sort', 'none');
-                    var icon = th.querySelector('[data-dn-sort-icon]');
-                    if (icon) icon.textContent = '↕';
-                });
-
-                var activeTh = btn.closest('th');
-                if (activeTh) {
-                    activeTh.setAttribute('aria-sort', currentDir === 'asc' ? 'ascending' : 'descending');
-                }
-                var activeIcon = btn.querySelector('[data-dn-sort-icon]');
-                if (activeIcon) {
-                    activeIcon.textContent = currentDir === 'asc' ? '↑' : '↓';
+                if (key === 'entrada' || key === 'entrega') {
+                    if (!valA && valB) return 1;
+                    if (valA && !valB) return -1;
                 }
 
-                var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-dn-status-id]'));
-                var isNumeric = (key === 'num' || key === 'total');
+                var cmp = valA.localeCompare(valB, 'pt-BR');
+                return currentDir === 'asc' ? cmp : -cmp;
+            });
 
-                rows.sort(function (a, b) {
-                    var valA = a.getAttribute('data-sort-' + key) || '';
-                    var valB = b.getAttribute('data-sort-' + key) || '';
-
-                    if (isNumeric) {
-                        var numA = parseFloat(valA) || 0;
-                        var numB = parseFloat(valB) || 0;
-                        return currentDir === 'asc' ? numA - numB : numB - numA;
-                    }
-
-                    // Datas vazias ficam sempre por último
-                    if (key === 'entrada' || key === 'entrega') {
-                        if (!valA && valB) return 1;
-                        if (valA && !valB) return -1;
-                    }
-
-                    var cmp = valA.localeCompare(valB, 'pt-BR');
-                    return currentDir === 'asc' ? cmp : -cmp;
-                });
-
-                rows.forEach(function (row) {
-                    tbody.appendChild(row);
-                });
+            rows.forEach(function (row) {
+                tbody.appendChild(row);
             });
         });
     }
 
     // 3) Linha inteira clicável na Lista de Pedidos (abre em nova aba)
     function initRowClick() {
-        var tbody = document.querySelector('table[data-dn-tabela-pedidos] tbody');
-        if (!tbody) return;
-
-        tbody.addEventListener('click', function (e) {
-            var row = e.target.closest('tr[data-dn-href]');
+        document.addEventListener('click', function (e) {
+            var row = e.target.closest('table[data-dn-tabela-pedidos] tbody tr[data-dn-href]');
             if (!row) return;
             var url = row.getAttribute('data-dn-href');
             if (url) {
@@ -111,9 +103,9 @@
             }
         });
 
-        tbody.addEventListener('keydown', function (e) {
+        document.addEventListener('keydown', function (e) {
             if (e.key !== 'Enter' && e.key !== ' ') return;
-            var row = e.target.closest('tr[data-dn-href]');
+            var row = e.target.closest('table[data-dn-tabela-pedidos] tbody tr[data-dn-href]');
             if (!row) return;
             e.preventDefault();
             var url = row.getAttribute('data-dn-href');
@@ -123,7 +115,7 @@
         });
     }
 
-    // 4) Troca automática do ano no Balanço (delegado no document)
+    // 4) Troca automática do ano no Balanço (delegada no document)
     function initBalancoAno() {
         document.addEventListener('change', function (e) {
             var target = e.target;
@@ -141,16 +133,8 @@
         });
     }
 
-    function init() {
-        initTabs();
-        initSort();
-        initRowClick();
-        initBalancoAno();
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
+    initTabs();
+    initSort();
+    initRowClick();
+    initBalancoAno();
 })();
