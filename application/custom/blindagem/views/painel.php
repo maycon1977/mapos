@@ -266,9 +266,9 @@ if (! empty($pode['balanco'])) {
 
         <?php // 2) Pedidos com Pendências ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-os">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h2 id="titulo-lista-os" class="text-heading-sm text-text">Pedidos com Pendências</h2>
-                <div class="dn-mobile-controls sm:w-auto">
+            <div class="dn-pedidos-header">
+                <h2 id="titulo-lista-os" class="text-heading-sm text-text dn-pedidos-title">Pedidos com Pendências</h2>
+                <div class="dn-pedidos-controls">
                     <select id="dn-filtro-status-pedidos" data-dn-status-select aria-label="Filtrar pedidos por status" class="<?= e($selectNativoClasse) ?>">
                         <option value="__todos__"><?= e('Todos os ' . $dnTermoPlural . ' (' . $dnTotalQtdGeral . ')') ?></option>
                         <?php foreach ($dnResumoStatus as $item) { ?>
@@ -381,7 +381,7 @@ if (! empty($pode['balanco'])) {
                         </table>
                     </div>
 
-                    <?php // Versão Mobile (cartões de 2 linhas, sem scroll horizontal) ?>
+                    <?php // Versão Mobile (cartões de 3 linhas, sem scroll horizontal) ?>
                     <div class="dn-mobile-only dn-mobile-list" data-dn-pedidos-mobile>
                         <?php foreach ($dnTodosOsPedidos as $p) {
                             $stId = (int) ($p->status_id ?? 0);
@@ -409,15 +409,16 @@ if (! empty($pode['balanco'])) {
                                 aria-label="<?= e('Abrir Pedido ' . $numFormatado . ' em nova aba') ?>"
                             >
                                 <div class="dn-card-row">
-                                    <span class="dn-card-left dn-card-title"><?= e($clienteNome !== '' ? $clienteNome : '—') ?></span>
-                                    <span class="dn-card-right dn-card-meta"><?= $atualizadoIso !== '' ? e(dataBr($atualizadoRaw)) : '—' ?></span>
+                                    <span class="dn-card-title"><?= e($clienteNome !== '' ? $clienteNome : '—') ?></span>
                                 </div>
                                 <div class="dn-card-row">
                                     <span class="dn-card-left dn-card-meta">
-                                        <strong><?= e($numFormatado) ?></strong>
-                                        <span>–</span>
-                                        <?= component('pill-status', $pill) ?>
+                                        <strong><?= e('Pedido ' . $numFormatado) ?></strong>
                                     </span>
+                                    <span class="dn-card-right"><?= component('pill-status', $pill) ?></span>
+                                </div>
+                                <div class="dn-card-row">
+                                    <span class="dn-card-left dn-card-meta"><?= $atualizadoIso !== '' ? e(dataBr($atualizadoRaw)) : '—' ?></span>
                                     <?php if ($dnPodeVerValores) { ?>
                                         <span class="dn-card-right dn-card-valor"><?= e(dinheiro($p->totalCalculado)) ?></span>
                                     <?php } ?>
@@ -543,13 +544,13 @@ if (! empty($pode['balanco'])) {
                                 </div>
                                 <div class="dn-card-row">
                                     <span class="dn-card-left dn-card-meta">
+                                        <?= component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'info'] : ['label' => 'Despesa', 'variant' => 'neutral']) ?>
+                                        <span>em</span>
                                         <?php if ($vencido) { ?>
                                             <?= component('pill-status', ['label' => 'Venc. ' . dataBr($l->data_vencimento), 'variant' => 'warning']) ?>
                                         <?php } else { ?>
                                             <span><?= e(dataBr($l->data_vencimento)) ?></span>
                                         <?php } ?>
-                                        <span>–</span>
-                                        <?= component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'info'] : ['label' => 'Despesa', 'variant' => 'neutral']) ?>
                                     </span>
                                     <?php if ($dnPodeVerValores) { ?>
                                         <span class="dn-card-right dn-card-valor"><?= e(dinheiro($l->liquido)) ?></span>
