@@ -1,0 +1,43 @@
+/* Regras próprias do Painel DoutorNerd (independente do build do Tailwind) */
+
+/* Garante que linhas filtradas sumam mesmo se o CSS da tabela definir display */
+tr.dn-oculto,
+p.dn-oculto {
+    display: none !important;
+}
+
+/* Balanço: mantém exatamente como está no celular */
+.dn-balanco-label {
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--color-muted, #64748b);
+    margin: 0;
+}
+
+.dn-balanco-valor {
+    font-size: 12px;
+    line-height: 1.3;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    margin: 2px 0 0 0;
+}
+
+/* Tablet e PC (>= 640px): aumenta em 50%+ */
+@media (min-width: 640px) {
+    .dn-balanco-label {
+        font-size: 1.125rem; /* ~18px */
+    }
+    .dn-balanco-valor {
+        font-size: 1.875rem; /* ~30px */
+    }
+}
+
+/* PC grande (>= 1024px) */
+@media (min-width: 1024px) {
+    .dn-balanco-label {
+        font-size: 1.25rem; /* ~20px */
+    }
+    .dn-balanco-valor {
+        font-size: 2.25rem; /* ~36px */
+    }
+}
