@@ -454,7 +454,7 @@ if (! empty($pode['balanco'])) {
                 <?php if ($dnLancamentosPendentes === []) { ?>
                     <?= component('empty-state', ['title' => 'Nenhum lançamento pendente', 'message' => 'Receitas a receber e despesas a pagar aparecem aqui.', 'icon' => 'circle-dollar-sign', 'class' => 'border-0']) ?>
                 <?php } else { ?>
-                    <?php // Versão Desktop / Tablet (tabela original, sem texto "Vencido" e sem marcador) ?>
+                    <?php // Versão Desktop / Tablet (tabela original, vencido em vermelho, receita verde, despesa amarelo) ?>
                     <div class="dn-desktop-only overflow-x-auto">
                         <table class="w-full border-collapse text-left text-sm" data-dn-tabela-lancamentos data-dn-sortable>
                             <thead>
@@ -505,14 +505,14 @@ if (! empty($pode['balanco'])) {
                                     >
                                         <td class="py-2.5 pr-3 text-left tabular-nums whitespace-nowrap">
                                             <?php if ($vencido) { ?>
-                                                <?= component('pill-status', ['label' => dataBr($l->data_vencimento), 'variant' => 'warning']) ?>
+                                                <?= component('pill-status', ['label' => dataBr($l->data_vencimento), 'variant' => 'danger']) ?>
                                             <?php } else { ?>
                                                 <span class="text-muted"><?= e(dataBr($l->data_vencimento)) ?></span>
                                             <?php } ?>
                                         </td>
                                         <td class="py-2.5 px-3 text-left min-w-40 [overflow-wrap:anywhere] text-text"><?= e($descCompleta) ?></td>
                                         <td class="py-2.5 px-3 text-center whitespace-nowrap">
-                                            <?= component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'info'] : ['label' => 'Despesa', 'variant' => 'neutral']) ?>
+                                            <?= component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'success'] : ['label' => 'Despesa', 'variant' => 'warning']) ?>
                                         </td>
                                         <td class="py-2.5 pl-3 text-center tabular-nums text-text whitespace-nowrap"><?= e(dinheiro($l->liquido)) ?></td>
                                     </tr>
@@ -521,14 +521,14 @@ if (! empty($pode['balanco'])) {
                         </table>
                     </div>
 
-                    <?php // Versão Mobile (cartões coloridos conforme vencimento/tipo, 2 linhas) ?>
+                    <?php // Versão Mobile (Receita sempre verde, Despesa sempre amarelo, data vencida em vermelho) ?>
                     <div class="dn-mobile-only dn-mobile-list" data-dn-lancamentos-mobile>
                         <?php foreach ($dnLancamentosPendentes as $l) {
                             $vencIso = substr((string) $l->data_vencimento, 0, 10);
                             $vencido = $vencIso < $hoje;
                             $descCompleta = trim((string) $l->descricao . ((string) $l->cliente_fornecedor !== '' ? ' · ' . $l->cliente_fornecedor : ''));
                             $urlLanc = site_url('financeiro/editar/' . (int) ($l->idLancamentos ?? 0));
-                            $lancCardClass = $vencido ? 'dn-card-warning' : ($l->tipo === 'receita' ? 'dn-card-info' : 'dn-card-neutral');
+                            $lancCardClass = $l->tipo === 'receita' ? 'dn-card-success' : 'dn-card-warning';
                         ?>
                             <div
                                 class="dn-mobile-card <?= e($lancCardClass) ?>"
@@ -546,9 +546,9 @@ if (! empty($pode['balanco'])) {
                                 </div>
                                 <div class="dn-card-row">
                                     <span class="dn-card-left dn-card-meta">
-                                        <?= component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'info'] : ['label' => 'Despesa', 'variant' => 'neutral']) ?>
+                                        <?= component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'success'] : ['label' => 'Despesa', 'variant' => 'warning']) ?>
                                         <?php if ($vencido) { ?>
-                                            <?= component('pill-status', ['label' => dataBr($l->data_vencimento), 'variant' => 'warning']) ?>
+                                            <?= component('pill-status', ['label' => dataBr($l->data_vencimento), 'variant' => 'danger']) ?>
                                         <?php } else { ?>
                                             <span><?= e(dataBr($l->data_vencimento)) ?></span>
                                         <?php } ?>
@@ -673,6 +673,8 @@ if (! empty($pode['balanco'])) {
                                     $nomeProd = (string) $p->descricao;
                                     $estAtual = (int) $p->estoque;
                                     $estMin = (int) $p->estoqueMinimo;
+                                    $estVariant = $estAtual <= 0 ? 'danger' : 'warning';
+                                    $estPillClass = $estAtual <= 0 ? 'dn-estoque-pill-danger' : 'dn-estoque-pill-warning';
                                 ?>
                                     <tr
                                         data-dn-href="<?= e($urlProduto) ?>"
@@ -686,8 +688,8 @@ if (! empty($pode['balanco'])) {
                                         <td class="py-2.5 pr-3 min-w-40 [overflow-wrap:anywhere] text-text font-medium"><?= e($nomeProd) ?></td>
                                         <td class="py-2.5 px-3 text-right tabular-nums text-text whitespace-nowrap"><?= e((string) $estAtual) ?></td>
                                         <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= e((string) $estMin) ?></td>
-                                        <td class="py-2.5 pl-3 text-center whitespace-nowrap">
-                                            <?= component('pill-status', $estAtual <= 0 ? ['label' => 'Sem estoque', 'variant' => 'warning'] : ['label' => 'Baixo', 'variant' => 'warning']) ?>
+                                        <td class="py-2.5 pl-3 text-center whitespace-nowrap <?= e($estPillClass) ?>">
+                                            <?= component('pill-status', $estAtual <= 0 ? ['label' => 'Sem estoque', 'variant' => $estVariant] : ['label' => 'Baixo', 'variant' => $estVariant]) ?>
                                         </td>
                                     </tr>
                                 <?php } ?>
@@ -695,7 +697,7 @@ if (! empty($pode['balanco'])) {
                         </table>
                     </div>
 
-                    <?php // Versão Mobile (cartões coloridos conforme situação, 4 linhas únicas) ?>
+                    <?php // Versão Mobile (cartões coloridos conforme situação, pill com sombreado mais forte) ?>
                     <div class="dn-mobile-only dn-mobile-list" data-dn-estoque-mobile>
                         <?php foreach ($dnEstoqueCritico as $p) {
                             $urlProduto = site_url('produtos/visualizar/' . (int) $p->idProdutos);
@@ -703,6 +705,8 @@ if (! empty($pode['balanco'])) {
                             $estAtual = (int) $p->estoque;
                             $estMin = (int) $p->estoqueMinimo;
                             $estCardClass = $estAtual <= 0 ? 'dn-card-danger' : 'dn-card-warning';
+                            $estVariant = $estAtual <= 0 ? 'danger' : 'warning';
+                            $estPillClass = $estAtual <= 0 ? 'dn-estoque-pill-danger' : 'dn-estoque-pill-warning';
                         ?>
                             <div
                                 class="dn-mobile-card <?= e($estCardClass) ?>"
@@ -723,7 +727,7 @@ if (! empty($pode['balanco'])) {
                                     <span class="dn-card-meta"><?= e('Estoque Recomendado ' . $estMin) ?></span>
                                 </div>
                                 <div class="dn-card-row">
-                                    <span><?= component('pill-status', $estAtual <= 0 ? ['label' => 'Sem estoque', 'variant' => 'warning'] : ['label' => 'Baixo', 'variant' => 'warning']) ?></span>
+                                    <span class="<?= e($estPillClass) ?>"><?= component('pill-status', $estAtual <= 0 ? ['label' => 'Sem estoque', 'variant' => $estVariant] : ['label' => 'Baixo', 'variant' => $estVariant]) ?></span>
                                 </div>
                             </div>
                         <?php } ?>
