@@ -11,28 +11,28 @@
  * @var list<string>        $avisos_sistema
  */
 
-// [DOUTORNERD_HOOK] Lê flags de ocultação de Vendas e renomeação OS -> Pedidos
+// [DOUTORNERD_HOOK] Lê flags de ocultação de Vendas
 $dnOcultarVendas = false;
-$dnRenomearOsPedido = false;
 $dnConfigFile = APPPATH . 'config/doutornerd.php';
 if (file_exists($dnConfigFile)) {
     $this->config->load('doutornerd', true, true);
     $dnModulos = $this->config->item('dn_modulos', 'doutornerd') ?: [];
     $dnOcultarVendas = ! empty($dnModulos['ocultar_vendas']);
-    $dnRenomearOsPedido = ! empty($dnModulos['renomear_os_pedido']);
 }
-$dnTermoPlural = $dnRenomearOsPedido ? 'Pedidos' : 'Ordens de serviço';
-$dnTermoPluralMin = $dnRenomearOsPedido ? 'pedidos' : 'ordens de serviço';
-$dnTermoCurto = $dnRenomearOsPedido ? 'Pedidos' : 'OS';
-$dnTermoSing = $dnRenomearOsPedido ? 'Pedido' : 'OS';
-$dnTermoNenhum = $dnRenomearOsPedido ? 'Nenhum pedido em aberto.' : 'Nenhuma OS em aberto.';
+
+// Todas as referências visíveis desta view usam "Pedido" / "Pedidos"
+$dnTermoPlural = 'Pedidos';
+$dnTermoPluralMin = 'pedidos';
+$dnTermoCurto = 'Pedidos';
+$dnTermoSing = 'Pedido';
+$dnTermoNenhum = 'Nenhum pedido em aberto.';
 $dnPodeVerValores = ! empty($pode['lancamentos']) || ! empty($pode['balanco']);
 
 $caixa = 'rounded-xl border border-border bg-surface p-4 sm:p-6';
 $selectNativoClasse = 'w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring';
 
 // -----------------------------------------------------------------------------
-// Coleta blindada de TODOS os Pedidos/OS (exceto etapas Cancelada e Faturada)
+// Coleta blindada de TODOS os Pedidos (exceto etapas Cancelada e Faturada)
 // -----------------------------------------------------------------------------
 $dnStatusLista = [];
 $dnStatusIdsExcluidos = [];
@@ -228,16 +228,16 @@ if (! empty($pode['balanco'])) {
         <?= component('alert', ['variant' => 'warning', 'message' => 'A pasta install ainda está no servidor. Ela já não funciona, mas apague-a do servidor para não deixar arquivos desnecessários expostos.']) ?>
     <?php } ?>
 
-    <?php // 1) Agenda do Sistema (select nativo sem tag <label> para não aparecer a palavra "Status") ?>
+    <?php // 1) Agenda dos Pedidos (select nativo sem tag <label> para não aparecer a palavra "Status") ?>
     <?php if (! empty($pode['os'])) { ?>
         <section class="<?= e($caixa) ?> mt-4 min-w-0" aria-labelledby="titulo-agenda">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h2 id="titulo-agenda" class="text-heading-sm text-text">Agenda do Sistema</h2>
+                    <h2 id="titulo-agenda" class="text-heading-sm text-text">Agenda dos Pedidos</h2>
                     <p class="text-caption text-muted">Clique no campo correspondente para maiores detalhes</p>
                 </div>
                 <div class="sm:w-56">
-                    <select id="agenda-status" name="status" data-agenda-status aria-label="Status" class="<?= e($selectNativoClasse) ?>">
+                    <select id="agenda-status" name="status" data-agenda-status aria-label="Status dos Pedidos" class="<?= e($selectNativoClasse) ?>">
                         <option value="">Todos os status</option>
                         <?php foreach ($dnStatusLista as $st) { ?>
                             <option value="<?= e($st->nome) ?>"><?= e($st->nome) ?></option>
@@ -258,7 +258,7 @@ if (! empty($pode['balanco'])) {
                     <p class="text-caption text-muted">Clique em uma linha para abrir em nova aba.</p>
                 </div>
                 <div class="sm:w-64">
-                    <select data-dn-status-select aria-label="Filtrar pedidos por status" class="<?= e($selectNativoClasse) ?>">
+                    <select id="dn-filtro-status-pedidos" data-dn-status-select aria-label="Filtrar pedidos por status" class="<?= e($selectNativoClasse) ?>">
                         <option value="__todos__"><?= e('Todos os ' . $dnTermoPlural . ' (' . $dnTotalQtdGeral . ')') ?></option>
                         <?php foreach ($dnResumoStatus as $item) { ?>
                             <option value="<?= e((string) $item['id']) ?>"><?= e($item['status'] . ' (' . $item['qtd'] . ')') ?></option>
@@ -338,7 +338,7 @@ if (! empty($pode['balanco'])) {
                                     data-sort-total="<?= e(number_format((float) $p->totalCalculado, 2, '.', '')) ?>"
                                     tabindex="0"
                                     role="link"
-                                    aria-label="<?= e('Abrir ' . $dnTermoSing . ' #' . (int) $p->idOs . ' em nova aba') ?>"
+                                    aria-label="<?= e('Abrir Pedido #' . (int) $p->idOs . ' em nova aba') ?>"
                                     class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
                                 >
                                     <td class="py-2.5 pr-3 tabular-nums font-semibold text-text">#<?= e((string) (int) $p->idOs) ?></td>
@@ -353,13 +353,13 @@ if (! empty($pode['balanco'])) {
                             <?php } ?>
                         </tbody>
                     </table>
-                    <p data-dn-sem-resultado hidden class="py-8 text-center text-caption text-muted">Nenhum <?= e(mb_strtolower($dnTermoSing)) ?> com este status.</p>
+                    <p data-dn-sem-resultado hidden class="py-8 text-center text-caption text-muted">Nenhum pedido com este status.</p>
                 <?php } ?>
             </div>
         </section>
     <?php } ?>
 
-    <?php // 3) Lançamentos Pendentes (todos + linha clicável em nova aba) ?>
+    <?php // 3) Lançamentos Pendentes (Vencimento à esquerda, Tipo e Valor centralizados + linha clicável em nova aba) ?>
     <?php if (! empty($pode['lancamentos'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-lancamentos">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -373,10 +373,10 @@ if (! empty($pode['balanco'])) {
                     <table class="w-full border-collapse text-left text-sm" data-dn-tabela-lancamentos>
                         <thead>
                             <tr class="border-b border-border text-caption text-muted">
-                                <th class="py-2 pr-3 text-right font-medium whitespace-nowrap">Vencimento</th>
-                                <th class="py-2 px-3 font-medium">Descrição</th>
-                                <th class="py-2 px-3 font-medium whitespace-nowrap">Tipo</th>
-                                <th class="py-2 pl-3 text-right font-medium whitespace-nowrap">Valor</th>
+                                <th class="py-2 pr-3 text-left font-medium whitespace-nowrap">Vencimento</th>
+                                <th class="py-2 px-3 text-left font-medium">Descrição</th>
+                                <th class="py-2 px-3 text-center font-medium whitespace-nowrap">Tipo</th>
+                                <th class="py-2 pl-3 text-center font-medium whitespace-nowrap">Valor</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-border/60">
@@ -393,18 +393,18 @@ if (! empty($pode['balanco'])) {
                                     aria-label="<?= e('Abrir lançamento ' . $descCompleta . ' em nova aba') ?>"
                                     class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
                                 >
-                                    <td class="py-2.5 pr-3 text-right tabular-nums whitespace-nowrap">
+                                    <td class="py-2.5 pr-3 text-left tabular-nums whitespace-nowrap">
                                         <?php if ($vencido) { ?>
                                             <?= component('pill-status', ['label' => 'Vencido · ' . dataBr($l->data_vencimento), 'variant' => 'warning']) ?>
                                         <?php } else { ?>
                                             <span class="text-muted"><?= e(dataBr($l->data_vencimento)) ?></span>
                                         <?php } ?>
                                     </td>
-                                    <td class="py-2.5 px-3 min-w-40 [overflow-wrap:anywhere] text-text"><?= e($descCompleta) ?></td>
-                                    <td class="py-2.5 px-3 whitespace-nowrap">
+                                    <td class="py-2.5 px-3 text-left min-w-40 [overflow-wrap:anywhere] text-text"><?= e($descCompleta) ?></td>
+                                    <td class="py-2.5 px-3 text-center whitespace-nowrap">
                                         <?= component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'info'] : ['label' => 'Despesa', 'variant' => 'neutral']) ?>
                                     </td>
-                                    <td class="py-2.5 pl-3 text-right tabular-nums text-text whitespace-nowrap"><?= e(dinheiro($l->liquido)) ?></td>
+                                    <td class="py-2.5 pl-3 text-center tabular-nums text-text whitespace-nowrap"><?= e(dinheiro($l->liquido)) ?></td>
                                 </tr>
                             <?php } ?>
                         </tbody>
@@ -518,7 +518,7 @@ if (! empty($pode['balanco'])) {
 <?php if (! empty($pode['os'])) { ?>
     <?= component('modal', [
         'id' => 'agenda-os',
-        'title' => $dnTermoSing,
+        'title' => 'Pedido',
         'size' => 'md',
         'body' => [
             new HtmlSeguro('<div class="flex flex-col gap-3"><div>'),
@@ -530,13 +530,13 @@ if (! empty($pode['balanco'])) {
             . '<div><dt class="text-caption text-muted">Entrega</dt><dd class="text-body-md tabular-nums text-text" data-agenda-campo="dataFinal"></dd></div>'
             . '<div class="sm:col-span-2"><dt class="text-caption text-muted">Equipamento</dt><dd class="text-body-md [overflow-wrap:anywhere] text-text" data-agenda-campo="equipamento"></dd></div>'
             . ($dnPodeVerValores ? '<div><dt class="text-caption text-muted">Total</dt><dd class="text-body-md tabular-nums text-text" data-agenda-campo="total"></dd></div>' : '')
-            . '<div><dt class="text-caption text-muted">Faturada</dt><dd class="text-body-md text-text" data-agenda-campo="faturado"></dd></div>'
+            . '<div><dt class="text-caption text-muted">Faturado</dt><dd class="text-body-md text-text" data-agenda-campo="faturado"></dd></div>'
             . '</dl></div>'),
         ],
         'footer' => [
             component('button', ['label' => 'Fechar', 'variant' => 'ghost', 'attrs' => ['data-modal-fechar' => true]]),
-            component('button', ['label' => 'Editar ' . $dnTermoSing, 'icon' => 'pencil', 'variant' => 'outline', 'href' => site_url('os'), 'attrs' => ['data-agenda-link' => 'urlEditar', 'hidden' => true]]),
-            component('button', ['label' => 'Ver ' . $dnTermoSing, 'icon' => 'eye', 'variant' => 'outline', 'href' => site_url('os'), 'attrs' => ['data-agenda-link' => 'url']]),
+            component('button', ['label' => 'Editar Pedido', 'icon' => 'pencil', 'variant' => 'outline', 'href' => site_url('os'), 'attrs' => ['data-agenda-link' => 'urlEditar', 'hidden' => true]]),
+            component('button', ['label' => 'Ver Pedido', 'icon' => 'eye', 'variant' => 'outline', 'href' => site_url('os'), 'attrs' => ['data-agenda-link' => 'url']]),
         ],
     ]) ?>
 <?php } ?>
