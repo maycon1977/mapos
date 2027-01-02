@@ -2,8 +2,7 @@
 /**
  * Painel inicial customizado (blindado em application/custom/blindagem/views/painel.php).
  *
- * - Opção A: consulta dados extras via $this->db usando a estrutura real do Os_model (status_id, osStatusJuntar,
- *   cálculo de total via produtos_os + servicos_os + valor_desconto) sem modificar Mapos.php.
+ * - Opção A: consulta dados extras via $this->db usando a estrutura real do Map-OS sem modificar Mapos.php.
  * - Compatível com CSP (script-src 'self' e style-src sem unsafe-inline): sem style="" e sem JS inline; interações em assets/js/dn-painel.js.
  *
  * @var string              $hoje
@@ -164,6 +163,23 @@ if (! empty($pode['os'])) {
     }
 }
 
+// -----------------------------------------------------------------------------
+// Coleta blindada de TODOS os lançamentos pendentes (sem limite de qt ou prazo)
+// -----------------------------------------------------------------------------
+$dnLancamentosPendentes = [];
+if (! empty($pode['lancamentos'])) {
+    $this->db->select('lancamentos.idLancamentos, lancamentos.descricao, lancamentos.cliente_fornecedor, lancamentos.data_vencimento, lancamentos.tipo, lancamentos.valor, lancamentos.desconto, lancamentos.valor_desconto');
+    $this->db->from('lancamentos');
+    $this->db->where('lancamentos.baixado', 0);
+    $this->db->order_by('lancamentos.data_vencimento', 'ASC');
+    $dnQueryLanc = $this->db->get();
+    $dnLancamentosPendentes = $dnQueryLanc ? $dnQueryLanc->result() : [];
+
+    foreach ($dnLancamentosPendentes as $l) {
+        $l->liquido = (float) ($l->valor_desconto ?? 0) > 0 ? (float) $l->valor_desconto : (float) ($l->valor ?? 0);
+    }
+}
+
 $dadosDoModulo = [];
 if (! empty($pode['balanco'])) {
     $dadosDoModulo['balanco'] = $balanco;
@@ -319,18 +335,17 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 3) Lançamentos a vencer (somente permissão financeira) ?>
+    <?php // 3) Lançamentos pendentes (todos, sem limite de qt ou prazo, sem botão Ver todos) ?>
     <?php if (! empty($pode['lancamentos'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-lancamentos">
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="titulo-lista-lancamentos" class="text-heading-sm text-text">Lançamentos a vencer</h2>
-                <?= component('button', ['label' => 'Ver todos', 'variant' => 'ghost', 'size' => 'sm', 'href' => site_url('financeiro/lancamentos') . listagemQuery(['periodo' => 'ano', 'status' => 'pendente'])]) ?>
+                <h2 id="titulo-lista-lancamentos" class="text-heading-sm text-text">Lançamentos pendentes</h2>
             </div>
             <div class="mt-3">
                 <?= component('data-table', [
-                    'caption' => 'Lançamentos em aberto, do vencimento mais recente',
+                    'caption' => 'Todos os lançamentos pendentes, do vencimento mais antigo ao mais recente',
                     'dense' => true,
-                    'rows' => $lancamentos_lista,
+                    'rows' => $dnLancamentosPendentes,
                     'columns' => [
                         ['label' => 'Vencimento', 'align' => 'right', 'nowrap' => true, 'render' => fn ($l) => substr((string) $l->data_vencimento, 0, 10) < $hoje
                             ? component('pill-status', ['label' => 'Vencido · ' . dataBr($l->data_vencimento), 'variant' => 'warning'])
@@ -339,13 +354,13 @@ if (! empty($pode['balanco'])) {
                         ['label' => 'Tipo', 'nowrap' => true, 'render' => fn ($l) => component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'info'] : ['label' => 'Despesa', 'variant' => 'neutral'])],
                         ['label' => 'Valor', 'align' => 'right', 'nowrap' => true, 'render' => fn ($l) => dinheiro($l->liquido)],
                     ],
-                    'empty' => component('empty-state', ['title' => 'Nenhum lançamento em aberto', 'message' => 'Receitas a receber e despesas a pagar aparecem aqui.', 'icon' => 'circle-dollar-sign', 'class' => 'border-0']),
+                    'empty' => component('empty-state', ['title' => 'Nenhum lançamento pendente', 'message' => 'Receitas a receber e despesas a pagar aparecem aqui.', 'icon' => 'circle-dollar-sign', 'class' => 'border-0']),
                 ]) ?>
             </div>
         </section>
     <?php } ?>
 
-    <?php // 4) Balanço com Receitas, Despesas e Saldo na mesma linha (mobile incluso) + âncora para focar após atualizar o ano ?>
+    <?php // 4) Balanço com 1 quadro único contendo Receitas, Despesas e Saldo lado a lado ?>
     <?php if (! empty($pode['balanco'])) {
         $dnReceitasAno = array_sum($balanco['receitas']);
         $dnDespesasAno = array_sum($balanco['despesas']);
@@ -372,33 +387,18 @@ if (! empty($pode['balanco'])) {
             </div>
 
             <?php if (! empty($pode['lancamentos'])) { ?>
-                <div class="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-                    <div class="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-subtle/50 px-2.5 py-2 sm:px-4 sm:py-3">
-                        <div class="min-w-0">
-                            <p class="truncate text-[11px] sm:text-caption text-muted">Receitas</p>
-                            <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnReceitasAno)) ?></p>
-                        </div>
-                        <span class="hidden sm:inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-success-soft text-success-ink">
-                            <?= icon('circle-dollar-sign', ['class' => 'size-5']) ?>
-                        </span>
+                <div class="mt-4 grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-surface-subtle/50">
+                    <div class="min-w-0 px-2.5 py-2 sm:px-4 sm:py-3">
+                        <p class="truncate text-[11px] sm:text-caption text-muted">Receitas</p>
+                        <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnReceitasAno)) ?></p>
                     </div>
-                    <div class="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-subtle/50 px-2.5 py-2 sm:px-4 sm:py-3">
-                        <div class="min-w-0">
-                            <p class="truncate text-[11px] sm:text-caption text-muted">Despesas</p>
-                            <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnDespesasAno)) ?></p>
-                        </div>
-                        <span class="hidden sm:inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-warning-soft text-warning-ink">
-                            <?= icon('circle-dollar-sign', ['class' => 'size-5']) ?>
-                        </span>
+                    <div class="min-w-0 px-2.5 py-2 sm:px-4 sm:py-3">
+                        <p class="truncate text-[11px] sm:text-caption text-muted">Despesas</p>
+                        <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnDespesasAno)) ?></p>
                     </div>
-                    <div class="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-subtle/50 px-2.5 py-2 sm:px-4 sm:py-3">
-                        <div class="min-w-0">
-                            <p class="truncate text-[11px] sm:text-caption text-muted"><?= e('Saldo ' . $ano) ?></p>
-                            <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
-                        </div>
-                        <span class="hidden sm:inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-info-soft text-info-ink">
-                            <?= icon('circle-dollar-sign', ['class' => 'size-5']) ?>
-                        </span>
+                    <div class="min-w-0 px-2.5 py-2 sm:px-4 sm:py-3">
+                        <p class="truncate text-[11px] sm:text-caption text-muted"><?= e('Saldo ' . $ano) ?></p>
+                        <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
                     </div>
                 </div>
             <?php } ?>
