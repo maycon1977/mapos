@@ -1,5 +1,6 @@
 (function () {
-    // 1) Agenda: renomeia "OS X" -> "Pedido 001 - Nome - Etapa" + modo Lista (primeiros 5 dias expandidos)
+    // 1) Agenda: formata para "Nome do Cliente | Pedido 001 | Etapa" + modo Lista (primeiros 5 dias expandidos)
+    // Funciona igualmente em celular, tablet e PC
     function initAgendaEnhancements() {
         var agenda = document.querySelector('.painel-agenda');
         if (!agenda) return;
@@ -20,19 +21,37 @@
         }
 
         function formatarTextoAgenda(txt) {
+            // Se já estiver formatado no padrão "Nome | Pedido 001 | Etapa", não altera novamente
+            if (txt.indexOf(' | Pedido ') !== -1) return txt;
+
             var match = txt.match(/\b(?:O\.?\s*S\.?|Pedido)\s*[:#-]?\s*(\d+)/i);
             if (!match) return txt;
 
             var numOriginal = match[1];
             var numFormatado = pad3(numOriginal);
             var idKey = String(parseInt(numOriginal, 10));
-            var novoTexto = txt.replace(/\b(?:O\.?\s*S\.?|Pedido)\s*[:#-]?\s*(\d+)/i, 'Pedido ' + numFormatado);
 
-            var etapa = statusMap[idKey];
-            if (etapa && novoTexto.indexOf(etapa) === -1) {
-                novoTexto = novoTexto.trim() + ' - ' + etapa;
+            // Extrai o nome do cliente removendo o trecho "OS 123" / "Pedido 123" e separadores soltos
+            var restante = txt
+                .replace(/\b(?:O\.?\s*S\.?|Pedido)\s*[:#-]?\s*\d+/i, '')
+                .replace(/^\s*[-·|:]+\s*/, '')
+                .replace(/\s*[-·|:]+\s*$/, '')
+                .trim();
+
+            var etapa = (statusMap[idKey] || '').trim();
+            if (etapa && restante.toLowerCase().endsWith(etapa.toLowerCase())) {
+                restante = restante
+                    .slice(0, restante.length - etapa.length)
+                    .replace(/\s*[-·|:]+\s*$/, '')
+                    .trim();
             }
-            return novoTexto;
+
+            var partes = [];
+            if (restante) partes.push(restante);
+            partes.push('Pedido ' + numFormatado);
+            if (etapa) partes.push(etapa);
+
+            return partes.join(' | ');
         }
 
         function trocarOsPorPedido(root) {
@@ -178,7 +197,7 @@
         var lastSortTs = 0;
 
         function compararElementos(a, b, key, dir) {
-            var isNumeric = (key === 'num' || key === 'total' || key === 'status-ordem' || key === 'valor');
+            var isNumeric = (key === 'num' || key === 'total' || key === 'status-ordem' || key === 'valor' || key === 'estoque');
             var isDate = (key === 'entrada' || key === 'atualizado' || key === 'vencimento');
 
             var valA = a.getAttribute('data-sort-' + key) || '';
