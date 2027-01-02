@@ -1,16 +1,52 @@
 (function () {
-    // 1) Renomeia "OS X" / "OS #X" / "OS: X" -> "Pedido X" na Agenda (Mês e Lista)
+    // 1) Renomeia "OS X" -> "Pedido 001 - Nome - Etapa" na Agenda (Mês e Lista)
     function initAgendaRename() {
         var agenda = document.querySelector('.painel-agenda');
         if (!agenda) return;
+
+        var statusMap = {};
+        try {
+            var rawMap = agenda.getAttribute('data-dn-status-map');
+            if (rawMap) statusMap = JSON.parse(rawMap) || {};
+        } catch (err) {
+            statusMap = {};
+        }
+
+        function pad3(numStr) {
+            var n = parseInt(numStr, 10);
+            if (isNaN(n)) return numStr;
+            var s = String(n);
+            return s.length < 3 ? ('000' + s).slice(-3) : s;
+        }
+
+        function formatarTextoAgenda(txt) {
+            // Se ainda estiver como "OS X..." ou "Pedido X..."
+            var match = txt.match(/\b(?:O\.?\s*S\.?|Pedido)\s*[:#-]?\s*(\d+)/i);
+            if (!match) return txt;
+
+            var numOriginal = match[1];
+            var numFormatado = pad3(numOriginal);
+            var idKey = String(parseInt(numOriginal, 10));
+            var novoTexto = txt.replace(/\b(?:O\.?\s*S\.?|Pedido)\s*[:#-]?\s*(\d+)/i, 'Pedido ' + numFormatado);
+
+            var etapa = statusMap[idKey];
+            if (etapa && novoTexto.indexOf(etapa) === -1) {
+                novoTexto = novoTexto.trim() + ' - ' + etapa;
+            }
+            return novoTexto;
+        }
 
         function trocarOsPorPedido(root) {
             var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
             var node;
             while ((node = walker.nextNode())) {
                 var txt = node.nodeValue;
-                if (txt && /\bO\.?\s*S\.?\s*[:#-]?\s*\d+/i.test(txt)) {
-                    node.nodeValue = txt.replace(/\bO\.?\s*S\.?\s*[:#-]?\s*(\d+)/gi, 'Pedido $1');
+                if (!txt) continue;
+                if (/\b(?:O\.?\s*S\.?|Pedido)\s*[:#-]?\s*\d+/i.test(txt)) {
+                    var atualizado = formatarTextoAgenda(txt);
+                    if (atualizado !== txt) {
+                        node.nodeValue = atualizado;
+                    }
                 }
             }
         }
@@ -66,10 +102,9 @@
         });
     }
 
-    // 3) Ordenação ascendente/descendente na Lista de Pedidos
+    // 3) Ordenação genérica ascendente/descendente (Pedidos com Pendências + Lançamentos Pendentes)
     function initSort() {
-        var currentKey = 'num';
-        var currentDir = 'desc';
+        var estadoPorTabela = new WeakMap();
         var lastSortTs = 0;
 
         function applySort(btn) {
@@ -77,19 +112,21 @@
             if (now - lastSortTs < 250) return;
             lastSortTs = now;
 
-            var table = btn.closest('table[data-dn-tabela-pedidos]');
+            var table = btn.closest('table[data-dn-sortable]');
             var tbody = table ? table.querySelector('tbody') : null;
             if (!table || !tbody) return;
 
             var key = btn.getAttribute('data-dn-sort');
             if (!key) return;
 
-            if (currentKey === key) {
-                currentDir = currentDir === 'asc' ? 'desc' : 'asc';
+            var estado = estadoPorTabela.get(table) || { key: '', dir: 'asc' };
+            if (estado.key === key) {
+                estado.dir = estado.dir === 'asc' ? 'desc' : 'asc';
             } else {
-                currentKey = key;
-                currentDir = 'asc';
+                estado.key = key;
+                estado.dir = 'asc';
             }
+            estadoPorTabela.set(table, estado);
 
             table.querySelectorAll('thead th').forEach(function (th) {
                 th.setAttribute('aria-sort', 'none');
@@ -99,15 +136,16 @@
 
             var activeTh = btn.closest('th');
             if (activeTh) {
-                activeTh.setAttribute('aria-sort', currentDir === 'asc' ? 'ascending' : 'descending');
+                activeTh.setAttribute('aria-sort', estado.dir === 'asc' ? 'ascending' : 'descending');
             }
             var activeIcon = btn.querySelector('[data-dn-sort-icon]');
             if (activeIcon) {
-                activeIcon.textContent = currentDir === 'asc' ? '↑' : '↓';
+                activeIcon.textContent = estado.dir === 'asc' ? '↑' : '↓';
             }
 
-            var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-dn-status-id]'));
-            var isNumeric = (key === 'num' || key === 'total' || key === 'status-ordem');
+            var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+            var isNumeric = (key === 'num' || key === 'total' || key === 'status-ordem' || key === 'valor');
+            var isDate = (key === 'entrada' || key === 'atualizado' || key === 'vencimento');
 
             rows.sort(function (a, b) {
                 var valA = a.getAttribute('data-sort-' + key) || '';
@@ -116,16 +154,16 @@
                 if (isNumeric) {
                     var numA = parseFloat(valA) || 0;
                     var numB = parseFloat(valB) || 0;
-                    return currentDir === 'asc' ? numA - numB : numB - numA;
+                    return estado.dir === 'asc' ? numA - numB : numB - numA;
                 }
 
-                if (key === 'entrada' || key === 'atualizado') {
+                if (isDate) {
                     if (!valA && valB) return 1;
                     if (valA && !valB) return -1;
                 }
 
                 var cmp = valA.localeCompare(valB, 'pt-BR');
-                return currentDir === 'asc' ? cmp : -cmp;
+                return estado.dir === 'asc' ? cmp : -cmp;
             });
 
             rows.forEach(function (row) {
@@ -134,7 +172,7 @@
         }
 
         document.addEventListener('click', function (e) {
-            var btn = e.target.closest('table[data-dn-tabela-pedidos] thead button[data-dn-sort]');
+            var btn = e.target.closest('table[data-dn-sortable] thead button[data-dn-sort]');
             if (!btn) return;
             e.preventDefault();
             applySort(btn);
@@ -142,13 +180,13 @@
 
         document.addEventListener('pointerup', function (e) {
             if (e.pointerType !== 'touch') return;
-            var btn = e.target.closest('table[data-dn-tabela-pedidos] thead button[data-dn-sort]');
+            var btn = e.target.closest('table[data-dn-sortable] thead button[data-dn-sort]');
             if (!btn) return;
             applySort(btn);
         });
     }
 
-    // 4) Linha inteira clicável em Pedidos e Lançamentos Pendentes (abre em nova aba)
+    // 4) Linha inteira clicável em Pedidos, Lançamentos Pendentes e Pendências no Estoque (abre em nova aba)
     function initRowClick() {
         document.addEventListener('click', function (e) {
             if (e.target.closest('thead') || e.target.closest('a, button, select, input')) return;
