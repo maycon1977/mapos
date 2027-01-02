@@ -313,6 +313,39 @@ html[data-modo="escuro"] .dn-mobile-card.dn-card-progress {
     border-color: rgba(96, 165, 250, 0.45);
 }
 
+/* Situação do Estoque: mesma cor do card, porém com sombreado mais forte */
+.dn-estoque-pill-danger > span,
+.dn-estoque-pill-danger [data-slot="pill-status"] {
+    background-color: rgba(220, 38, 38, 0.26) !important;
+    border-color: rgba(220, 38, 38, 0.52) !important;
+    color: #b91c1c !important;
+}
+
+.dn-estoque-pill-warning > span,
+.dn-estoque-pill-warning [data-slot="pill-status"] {
+    background-color: rgba(245, 158, 11, 0.30) !important;
+    border-color: rgba(245, 158, 11, 0.56) !important;
+    color: #92400e !important;
+}
+
+html.dark .dn-estoque-pill-danger > span,
+html[data-tema="escuro"] .dn-estoque-pill-danger > span,
+html[data-theme="dark"] .dn-estoque-pill-danger > span,
+html[data-modo="escuro"] .dn-estoque-pill-danger > span {
+    background-color: rgba(248, 113, 113, 0.34) !important;
+    border-color: rgba(252, 165, 165, 0.62) !important;
+    color: #fecaca !important;
+}
+
+html.dark .dn-estoque-pill-warning > span,
+html[data-tema="escuro"] .dn-estoque-pill-warning > span,
+html[data-theme="dark"] .dn-estoque-pill-warning > span,
+html[data-modo="escuro"] .dn-estoque-pill-warning > span {
+    background-color: rgba(251, 191, 36, 0.34) !important;
+    border-color: rgba(252, 211, 77, 0.64) !important;
+    color: #fef08a !important;
+}
+
 .dn-card-row {
     display: flex;
     align-items: center;
