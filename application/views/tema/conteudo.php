@@ -1,19 +1,22 @@
 <?php
 /**
- * Layout do painel: topbar (DESIGN.md `topbar`, #2917), breadcrumb e o
- * conteúdo da tela.
+- Layout do painel: topbar (DESIGN.md `topbar`, #2917), breadcrumb e o
+- conteúdo da tela.
  *
- * Topbar: menu, busca global (Ctrl/⌘ K abre a paleta, ver layout/busca.js), modo de
- * cor, a ação principal da tela quando o controller define
- * $this->data['topbar_acao'] (o único button-primary) e o menu do usuário.
+- Topbar: menu, busca global (Ctrl/⌘ K abre a paleta, ver layout/busca.js), modo de
+- cor, a ação principal da tela quando o controller define
+- $this->data['topbar_acao'] (o único button-primary) e o menu do usuário.
  *
- * O conteúdo da tela fica em .v5-conteudo, fora de .v5-shell: o CSS da moldura
- * (assets/dist/layout.css) só vale dentro do shell, e a tela usa o app.css.
+- O conteúdo da tela fica em .v5-conteudo, fora de .v5-shell: o CSS da moldura
+- (assets/dist/layout.css) só vale dentro do shell, e a tela usa o app.css.
  *
- * @var array $configuration
- * @var array $layout
- * @var string|null $view
+- @var array $configuration
+- @var array $layout
+- @var string|null $view
  */
+$dnControllerAtual = strtolower((string) $this->router->fetch_class());
+$dnMetodoAtual = strtolower((string) $this->router->fetch_method());
+$dnEhPainel = ($dnControllerAtual === 'mapos' && in_array($dnMetodoAtual, ['index', 'painel'], true));
 ?>
 <div class="v5-main">
   <div class="v5-shell">
@@ -49,7 +52,7 @@
           <?php } ?>
         </div>
 
-        <?php if ($layout['acao'] !== null) { ?>
+        <?php if ($layout['acao'] !== null && ! $dnEhPainel) { ?>
           <?= component('button', $layout['acao'] + ['class' => 'max-sm:hidden']) ?>
           <?= component('button', $layout['acao'] + ['icon_only' => true, 'class' => 'sm:hidden']) ?>
         <?php } ?>
@@ -96,7 +99,6 @@
             <div class="my-1 border-t border-border" role="separator"></div>
             <?php // Escondido até o navegador oferecer a instalação (modules/pwa/registrar.js, docs/pwa.md).?>
             <button type="button" data-pwa-instalar class="hidden w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-text hover:bg-surface-subtle focus-visible:outline-3 focus-visible:outline-ring"><?= icon('download', ['class' => 'size-[18px] text-muted']) ?>Instalar aplicativo</button>
-            <a href="<?= e(site_url('mine')) ?>" target="_blank" rel="noopener" class="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-text hover:bg-surface-subtle focus-visible:outline-3 focus-visible:outline-ring"><?= icon('circle-user', ['class' => 'size-[18px] text-muted']) ?>Área do Cliente</a>
             <a href="<?= e(site_url('mapos/minhaConta')) ?>" class="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-text hover:bg-surface-subtle focus-visible:outline-3 focus-visible:outline-ring"><?= icon('id-card', ['class' => 'size-[18px] text-muted']) ?>Meu Perfil</a>
             <div class="my-1 border-t border-border" role="separator"></div>
             <a href="<?= e(site_url('login/sair')) ?>" class="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-text hover:bg-surface-subtle focus-visible:outline-3 focus-visible:outline-ring"><?= icon('log-out', ['class' => 'size-[18px] text-muted']) ?>Sair do Sistema</a>
