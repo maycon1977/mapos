@@ -26,14 +26,16 @@
         });
     }
 
-    // 2) Ordenação ascendente/descendente na Lista de Pedidos (delegada no document)
+    // 2) Ordenação ascendente/descendente na Lista de Pedidos (delegada + fallback de toque para celular)
     function initSort() {
         var currentKey = 'num';
         var currentDir = 'desc';
+        var lastSortTs = 0;
 
-        document.addEventListener('click', function (e) {
-            var btn = e.target.closest('table[data-dn-tabela-pedidos] thead button[data-dn-sort]');
-            if (!btn) return;
+        function applySort(btn) {
+            var now = Date.now();
+            if (now - lastSortTs < 250) return;
+            lastSortTs = now;
 
             var table = btn.closest('table[data-dn-tabela-pedidos]');
             var tbody = table ? table.querySelector('tbody') : null;
@@ -65,7 +67,7 @@
             }
 
             var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr[data-dn-status-id]'));
-            var isNumeric = (key === 'num' || key === 'total');
+            var isNumeric = (key === 'num' || key === 'total' || key === 'status-ordem');
 
             rows.sort(function (a, b) {
                 var valA = a.getAttribute('data-sort-' + key) || '';
@@ -77,7 +79,7 @@
                     return currentDir === 'asc' ? numA - numB : numB - numA;
                 }
 
-                if (key === 'entrada' || key === 'entrega') {
+                if (key === 'entrada' || key === 'atualizado') {
                     if (!valA && valB) return 1;
                     if (valA && !valB) return -1;
                 }
@@ -89,12 +91,27 @@
             rows.forEach(function (row) {
                 tbody.appendChild(row);
             });
+        }
+
+        document.addEventListener('click', function (e) {
+            var btn = e.target.closest('table[data-dn-tabela-pedidos] thead button[data-dn-sort]');
+            if (!btn) return;
+            e.preventDefault();
+            applySort(btn);
+        });
+
+        document.addEventListener('pointerup', function (e) {
+            if (e.pointerType !== 'touch') return;
+            var btn = e.target.closest('table[data-dn-tabela-pedidos] thead button[data-dn-sort]');
+            if (!btn) return;
+            applySort(btn);
         });
     }
 
     // 3) Linha inteira clicável na Lista de Pedidos (abre em nova aba)
     function initRowClick() {
         document.addEventListener('click', function (e) {
+            if (e.target.closest('thead')) return;
             var row = e.target.closest('table[data-dn-tabela-pedidos] tbody tr[data-dn-href]');
             if (!row) return;
             var url = row.getAttribute('data-dn-href');
