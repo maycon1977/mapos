@@ -22,22 +22,22 @@ p.dn-oculto {
     margin: 2px 0 0 0;
 }
 
-/* Tablet e PC (>= 640px): aumenta em 50%+ */
+/* Tablet e PC (>= 640px): títulos mantidos, valores reduzidos para 50% da anterior */
 @media (min-width: 640px) {
     .dn-balanco-label {
-        font-size: 1.125rem; /* ~18px */
+        font-size: 1.125rem; /* mantido ~18px */
     }
     .dn-balanco-valor {
-        font-size: 1.875rem; /* ~30px */
+        font-size: 0.9375rem; /* 50% de 1.875rem (~15px) */
     }
 }
 
 /* PC grande (>= 1024px) */
 @media (min-width: 1024px) {
     .dn-balanco-label {
-        font-size: 1.25rem; /* ~20px */
+        font-size: 1.25rem; /* mantido ~20px */
     }
     .dn-balanco-valor {
-        font-size: 2.25rem; /* ~36px */
+        font-size: 1.125rem; /* 50% de 2.25rem (~18px) */
     }
 }
