@@ -240,7 +240,7 @@ if (! empty($pode['balanco'])) {
         <?= component('alert', ['variant' => 'warning', 'message' => 'A pasta install ainda está no servidor. Ela já não funciona, mas apague-a do servidor para não deixar arquivos desnecessários expostos.']) ?>
     <?php } ?>
 
-    <?php // 1) Agenda do Sistema (sem rótulo "Status" acima do dropdown) ?>
+    <?php // 1) Agenda do Sistema (label obrigatório mantido, ocultado visualmente com sr-only) ?>
     <?php if (! empty($pode['os'])) { ?>
         <section class="<?= e($caixa) ?> mt-4 min-w-0" aria-labelledby="titulo-agenda">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -248,11 +248,11 @@ if (! empty($pode['balanco'])) {
                     <h2 id="titulo-agenda" class="text-heading-sm text-text">Agenda do Sistema</h2>
                     <p class="text-caption text-muted">Clique no campo correspondente para maiores detalhes</p>
                 </div>
-                <div class="sm:w-56">
+                <div class="sm:w-56 [&_label]:sr-only">
                     <?= component('select', [
                         'name' => 'status',
                         'id' => 'agenda-status',
-                        'label' => '',
+                        'label' => 'Status',
                         'placeholder' => 'Todos os status',
                         'options' => array_column(array_map(static fn (object $s): array => ['nome' => $s->nome], $dnStatusLista), 'nome', 'nome'),
                         'attrs' => ['data-agenda-status' => true, 'aria-label' => 'Status'],
