@@ -268,182 +268,296 @@ if (! empty($pode['balanco'])) {
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-os">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h2 id="titulo-lista-os" class="text-heading-sm text-text">Pedidos com Pendências</h2>
-                <div class="sm:w-64">
+                <div class="dn-mobile-controls sm:w-auto">
                     <select id="dn-filtro-status-pedidos" data-dn-status-select aria-label="Filtrar pedidos por status" class="<?= e($selectNativoClasse) ?>">
                         <option value="__todos__"><?= e('Todos os ' . $dnTermoPlural . ' (' . $dnTotalQtdGeral . ')') ?></option>
                         <?php foreach ($dnResumoStatus as $item) { ?>
                             <option value="<?= e((string) $item['id']) ?>"><?= e($item['status'] . ' (' . $item['qtd'] . ')') ?></option>
                         <?php } ?>
                     </select>
+                    <select data-dn-mobile-sort="[data-dn-pedidos-mobile]" aria-label="Ordenar pedidos" class="<?= e($selectNativoClasse) ?> dn-mobile-only">
+                        <option value="num:desc">Nº ↓</option>
+                        <option value="num:asc">Nº ↑</option>
+                        <option value="cliente:asc">Cliente A-Z</option>
+                        <option value="status-ordem:asc">Status</option>
+                        <option value="atualizado:desc">Atualizado ↓</option>
+                        <option value="atualizado:asc">Atualizado ↑</option>
+                        <?php if ($dnPodeVerValores) { ?>
+                            <option value="total:desc">Total ↓</option>
+                            <option value="total:asc">Total ↑</option>
+                        <?php } ?>
+                    </select>
                 </div>
             </div>
 
-            <div class="mt-3 overflow-x-auto">
+            <div class="mt-3">
                 <?php if ($dnTodosOsPedidos === []) { ?>
                     <?= component('empty-state', ['title' => $dnTermoNenhum, 'message' => 'Nenhum registro ativo encontrado.', 'icon' => 'wrench', 'class' => 'border-0']) ?>
                 <?php } else { ?>
-                    <table class="w-full border-collapse text-left text-sm" data-dn-tabela-pedidos data-dn-sortable>
-                        <thead>
-                            <tr class="border-b border-border text-caption text-muted">
-                                <th class="py-2 pr-3 font-medium" aria-sort="descending">
-                                    <button type="button" data-dn-sort="num" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Nº</span>
-                                        <span data-dn-sort-icon aria-hidden="true">↓</span>
-                                    </button>
-                                </th>
-                                <th class="py-2 px-3 font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="cliente" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Cliente</span>
-                                        <span data-dn-sort-icon aria-hidden="true">↕</span>
-                                    </button>
-                                </th>
-                                <th class="py-2 px-3 font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="status-ordem" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Status</span>
-                                        <span data-dn-sort-icon aria-hidden="true">↕</span>
-                                    </button>
-                                </th>
-                                <th class="py-2 px-3 text-right font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="entrada" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Início</span>
-                                        <span data-dn-sort-icon aria-hidden="true">↕</span>
-                                    </button>
-                                </th>
-                                <th class="py-2 px-3 text-right font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="atualizado" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Atualizado em</span>
-                                        <span data-dn-sort-icon aria-hidden="true">↕</span>
-                                    </button>
-                                </th>
-                                <?php if ($dnPodeVerValores) { ?>
-                                    <th class="py-2 pl-3 text-right font-medium" aria-sort="none">
-                                        <button type="button" data-dn-sort="total" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                            <span>Total</span>
+                    <?php // Versão Desktop / Tablet (tabela original) ?>
+                    <div class="dn-desktop-only overflow-x-auto">
+                        <table class="w-full border-collapse text-left text-sm" data-dn-tabela-pedidos data-dn-sortable>
+                            <thead>
+                                <tr class="border-b border-border text-caption text-muted">
+                                    <th class="py-2 pr-3 font-medium" aria-sort="descending">
+                                        <button type="button" data-dn-sort="num" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Nº</span>
+                                            <span data-dn-sort-icon aria-hidden="true">↓</span>
+                                        </button>
+                                    </th>
+                                    <th class="py-2 px-3 font-medium" aria-sort="none">
+                                        <button type="button" data-dn-sort="cliente" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Cliente</span>
                                             <span data-dn-sort-icon aria-hidden="true">↕</span>
                                         </button>
                                     </th>
-                                <?php } ?>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border/60">
-                            <?php foreach ($dnTodosOsPedidos as $p) {
-                                $stId = (int) ($p->status_id ?? 0);
-                                $stNome = trim((string) ($p->status ?? ''));
-                                $stCor = $p->status_cor ?? ($dnMapaCor[$stId] ?? null);
-                                $stOrdem = $dnStatusOrdemMapa[$stId] ?? 9999;
-                                $pill = osStatusPill($stNome !== '' ? $stNome : 'Sem status', $stCor);
-                                $clienteNome = (string) ($p->nomeCliente ?? '');
-                                $inicioIso = ! empty($p->dataInicial) ? substr((string) $p->dataInicial, 0, 10) : '';
-                                $atualizadoRaw = ($dnTemDataAlteracao && ! empty($p->dataAlteracao)) ? $p->dataAlteracao : ($p->dataFinal ?? '');
-                                $atualizadoIso = $atualizadoRaw !== '' ? substr((string) $atualizadoRaw, 0, 10) : '';
-                                $numFormatado = str_pad((string) (int) $p->idOs, 3, '0', STR_PAD_LEFT);
-                                $urlPedido = site_url('os/visualizar/' . (int) $p->idOs);
-                            ?>
-                                <tr
-                                    data-dn-status-id="<?= e((string) $stId) ?>"
-                                    data-dn-href="<?= e($urlPedido) ?>"
-                                    data-sort-num="<?= e((string) (int) $p->idOs) ?>"
-                                    data-sort-cliente="<?= e(mb_strtolower($clienteNome)) ?>"
-                                    data-sort-status-ordem="<?= e((string) $stOrdem) ?>"
-                                    data-sort-entrada="<?= e($inicioIso) ?>"
-                                    data-sort-atualizado="<?= e($atualizadoIso) ?>"
-                                    data-sort-total="<?= e(number_format((float) $p->totalCalculado, 2, '.', '')) ?>"
-                                    tabindex="0"
-                                    role="link"
-                                    aria-label="<?= e('Abrir Pedido ' . $numFormatado . ' em nova aba') ?>"
-                                    class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
-                                >
-                                    <td class="py-2.5 pr-3 tabular-nums font-semibold text-text"><?= e($numFormatado) ?></td>
-                                    <td class="py-2.5 px-3 [overflow-wrap:anywhere] text-text"><?= e($clienteNome !== '' ? $clienteNome : '—') ?></td>
-                                    <td class="py-2.5 px-3 whitespace-nowrap"><?= component('pill-status', $pill) ?></td>
-                                    <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= $inicioIso !== '' ? e(dataBr($p->dataInicial)) : '—' ?></td>
-                                    <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= $atualizadoIso !== '' ? e(dataBr($atualizadoRaw)) : '—' ?></td>
+                                    <th class="py-2 px-3 font-medium" aria-sort="none">
+                                        <button type="button" data-dn-sort="status-ordem" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Status</span>
+                                            <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                        </button>
+                                    </th>
+                                    <th class="py-2 px-3 text-right font-medium" aria-sort="none">
+                                        <button type="button" data-dn-sort="entrada" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Início</span>
+                                            <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                        </button>
+                                    </th>
+                                    <th class="py-2 px-3 text-right font-medium" aria-sort="none">
+                                        <button type="button" data-dn-sort="atualizado" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Atualizado em</span>
+                                            <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                        </button>
+                                    </th>
                                     <?php if ($dnPodeVerValores) { ?>
-                                        <td class="py-2.5 pl-3 text-right tabular-nums text-text whitespace-nowrap"><?= e(dinheiro($p->totalCalculado)) ?></td>
+                                        <th class="py-2 pl-3 text-right font-medium" aria-sort="none">
+                                            <button type="button" data-dn-sort="total" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                                <span>Total</span>
+                                                <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                            </button>
+                                        </th>
                                     <?php } ?>
                                 </tr>
-                            <?php } ?>
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody class="divide-y divide-border/60">
+                                <?php foreach ($dnTodosOsPedidos as $p) {
+                                    $stId = (int) ($p->status_id ?? 0);
+                                    $stNome = trim((string) ($p->status ?? ''));
+                                    $stCor = $p->status_cor ?? ($dnMapaCor[$stId] ?? null);
+                                    $stOrdem = $dnStatusOrdemMapa[$stId] ?? 9999;
+                                    $pill = osStatusPill($stNome !== '' ? $stNome : 'Sem status', $stCor);
+                                    $clienteNome = (string) ($p->nomeCliente ?? '');
+                                    $inicioIso = ! empty($p->dataInicial) ? substr((string) $p->dataInicial, 0, 10) : '';
+                                    $atualizadoRaw = ($dnTemDataAlteracao && ! empty($p->dataAlteracao)) ? $p->dataAlteracao : ($p->dataFinal ?? '');
+                                    $atualizadoIso = $atualizadoRaw !== '' ? substr((string) $atualizadoRaw, 0, 10) : '';
+                                    $numFormatado = str_pad((string) (int) $p->idOs, 3, '0', STR_PAD_LEFT);
+                                    $urlPedido = site_url('os/visualizar/' . (int) $p->idOs);
+                                ?>
+                                    <tr
+                                        data-dn-status-id="<?= e((string) $stId) ?>"
+                                        data-dn-href="<?= e($urlPedido) ?>"
+                                        data-sort-num="<?= e((string) (int) $p->idOs) ?>"
+                                        data-sort-cliente="<?= e(mb_strtolower($clienteNome)) ?>"
+                                        data-sort-status-ordem="<?= e((string) $stOrdem) ?>"
+                                        data-sort-entrada="<?= e($inicioIso) ?>"
+                                        data-sort-atualizado="<?= e($atualizadoIso) ?>"
+                                        data-sort-total="<?= e(number_format((float) $p->totalCalculado, 2, '.', '')) ?>"
+                                        tabindex="0"
+                                        role="link"
+                                        aria-label="<?= e('Abrir Pedido ' . $numFormatado . ' em nova aba') ?>"
+                                        class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
+                                    >
+                                        <td class="py-2.5 pr-3 tabular-nums font-semibold text-text"><?= e($numFormatado) ?></td>
+                                        <td class="py-2.5 px-3 [overflow-wrap:anywhere] text-text"><?= e($clienteNome !== '' ? $clienteNome : '—') ?></td>
+                                        <td class="py-2.5 px-3 whitespace-nowrap"><?= component('pill-status', $pill) ?></td>
+                                        <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= $inicioIso !== '' ? e(dataBr($p->dataInicial)) : '—' ?></td>
+                                        <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= $atualizadoIso !== '' ? e(dataBr($atualizadoRaw)) : '—' ?></td>
+                                        <?php if ($dnPodeVerValores) { ?>
+                                            <td class="py-2.5 pl-3 text-right tabular-nums text-text whitespace-nowrap"><?= e(dinheiro($p->totalCalculado)) ?></td>
+                                        <?php } ?>
+                                    </tr>
+                                <?php } ?>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <?php // Versão Mobile (cartões de 2 linhas, sem scroll horizontal) ?>
+                    <div class="dn-mobile-only dn-mobile-list" data-dn-pedidos-mobile>
+                        <?php foreach ($dnTodosOsPedidos as $p) {
+                            $stId = (int) ($p->status_id ?? 0);
+                            $stNome = trim((string) ($p->status ?? ''));
+                            $stCor = $p->status_cor ?? ($dnMapaCor[$stId] ?? null);
+                            $stOrdem = $dnStatusOrdemMapa[$stId] ?? 9999;
+                            $pill = osStatusPill($stNome !== '' ? $stNome : 'Sem status', $stCor);
+                            $clienteNome = (string) ($p->nomeCliente ?? '');
+                            $atualizadoRaw = ($dnTemDataAlteracao && ! empty($p->dataAlteracao)) ? $p->dataAlteracao : ($p->dataFinal ?? '');
+                            $atualizadoIso = $atualizadoRaw !== '' ? substr((string) $atualizadoRaw, 0, 10) : '';
+                            $numFormatado = str_pad((string) (int) $p->idOs, 3, '0', STR_PAD_LEFT);
+                            $urlPedido = site_url('os/visualizar/' . (int) $p->idOs);
+                        ?>
+                            <div
+                                class="dn-mobile-card"
+                                data-dn-status-id="<?= e((string) $stId) ?>"
+                                data-dn-href="<?= e($urlPedido) ?>"
+                                data-sort-num="<?= e((string) (int) $p->idOs) ?>"
+                                data-sort-cliente="<?= e(mb_strtolower($clienteNome)) ?>"
+                                data-sort-status-ordem="<?= e((string) $stOrdem) ?>"
+                                data-sort-atualizado="<?= e($atualizadoIso) ?>"
+                                data-sort-total="<?= e(number_format((float) $p->totalCalculado, 2, '.', '')) ?>"
+                                tabindex="0"
+                                role="link"
+                                aria-label="<?= e('Abrir Pedido ' . $numFormatado . ' em nova aba') ?>"
+                            >
+                                <div class="dn-card-row">
+                                    <span class="dn-card-left dn-card-title"><?= e($clienteNome !== '' ? $clienteNome : '—') ?></span>
+                                    <span class="dn-card-right dn-card-meta"><?= $atualizadoIso !== '' ? e(dataBr($atualizadoRaw)) : '—' ?></span>
+                                </div>
+                                <div class="dn-card-row">
+                                    <span class="dn-card-left dn-card-meta">
+                                        <strong><?= e($numFormatado) ?></strong>
+                                        <span>–</span>
+                                        <?= component('pill-status', $pill) ?>
+                                    </span>
+                                    <?php if ($dnPodeVerValores) { ?>
+                                        <span class="dn-card-right dn-card-valor"><?= e(dinheiro($p->totalCalculado)) ?></span>
+                                    <?php } ?>
+                                </div>
+                            </div>
+                        <?php } ?>
+                    </div>
+
                     <p data-dn-sem-resultado hidden class="dn-oculto py-8 text-center text-caption text-muted">Nenhum pedido com este status.</p>
                 <?php } ?>
             </div>
         </section>
     <?php } ?>
 
-    <?php // 3) Lançamentos Pendentes (com ordenação + clique abrindo edição em nova aba) ?>
+    <?php // 3) Lançamentos Pendentes ?>
     <?php if (! empty($pode['lancamentos'])) { ?>
         <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-lancamentos">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h2 id="titulo-lista-lancamentos" class="text-heading-sm text-text">Lançamentos Pendentes</h2>
+                <div class="dn-mobile-only">
+                    <select data-dn-mobile-sort="[data-dn-lancamentos-mobile]" aria-label="Ordenar lançamentos" class="<?= e($selectNativoClasse) ?>">
+                        <option value="vencimento:asc">Vencimento ↑</option>
+                        <option value="vencimento:desc">Vencimento ↓</option>
+                        <option value="descricao:asc">Descrição A-Z</option>
+                        <option value="tipo:asc">Tipo</option>
+                        <option value="valor:desc">Valor ↓</option>
+                        <option value="valor:asc">Valor ↑</option>
+                    </select>
+                </div>
             </div>
-            <div class="mt-3 overflow-x-auto">
+            <div class="mt-3">
                 <?php if ($dnLancamentosPendentes === []) { ?>
                     <?= component('empty-state', ['title' => 'Nenhum lançamento pendente', 'message' => 'Receitas a receber e despesas a pagar aparecem aqui.', 'icon' => 'circle-dollar-sign', 'class' => 'border-0']) ?>
                 <?php } else { ?>
-                    <table class="w-full border-collapse text-left text-sm" data-dn-tabela-lancamentos data-dn-sortable>
-                        <thead>
-                            <tr class="border-b border-border text-caption text-muted">
-                                <th class="py-2 pr-3 text-left font-medium whitespace-nowrap" aria-sort="ascending">
-                                    <button type="button" data-dn-sort="vencimento" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Vencimento</span>
-                                        <span data-dn-sort-icon aria-hidden="true">↑</span>
-                                    </button>
-                                </th>
-                                <th class="py-2 px-3 text-left font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="descricao" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Descrição</span>
-                                        <span data-dn-sort-icon aria-hidden="true">↕</span>
-                                    </button>
-                                </th>
-                                <th class="py-2 px-3 text-center font-medium whitespace-nowrap" aria-sort="none">
-                                    <button type="button" data-dn-sort="tipo" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Tipo</span>
-                                        <span data-dn-sort-icon aria-hidden="true">↕</span>
-                                    </button>
-                                </th>
-                                <th class="py-2 pl-3 text-center font-medium whitespace-nowrap" aria-sort="none">
-                                    <button type="button" data-dn-sort="valor" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
-                                        <span>Valor</span>
-                                        <span data-dn-sort-icon aria-hidden="true">↕</span>
-                                    </button>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border/60">
-                            <?php foreach ($dnLancamentosPendentes as $l) {
-                                $vencIso = substr((string) $l->data_vencimento, 0, 10);
-                                $vencido = $vencIso < $hoje;
-                                $descCompleta = trim((string) $l->descricao . ((string) $l->cliente_fornecedor !== '' ? ' · ' . $l->cliente_fornecedor : ''));
-                                $urlLanc = site_url('financeiro/editar/' . (int) ($l->idLancamentos ?? 0));
-                            ?>
-                                <tr
-                                    data-dn-href="<?= e($urlLanc) ?>"
-                                    data-sort-vencimento="<?= e($vencIso) ?>"
-                                    data-sort-descricao="<?= e(mb_strtolower($descCompleta)) ?>"
-                                    data-sort-tipo="<?= e(mb_strtolower((string) $l->tipo)) ?>"
-                                    data-sort-valor="<?= e(number_format((float) $l->liquido, 2, '.', '')) ?>"
-                                    tabindex="0"
-                                    role="link"
-                                    aria-label="<?= e('Editar lançamento ' . $descCompleta . ' em nova aba') ?>"
-                                    class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
-                                >
-                                    <td class="py-2.5 pr-3 text-left tabular-nums whitespace-nowrap">
-                                        <?php if ($vencido) { ?>
-                                            <?= component('pill-status', ['label' => 'Vencido · ' . dataBr($l->data_vencimento), 'variant' => 'warning']) ?>
-                                        <?php } else { ?>
-                                            <span class="text-muted"><?= e(dataBr($l->data_vencimento)) ?></span>
-                                        <?php } ?>
-                                    </td>
-                                    <td class="py-2.5 px-3 text-left min-w-40 [overflow-wrap:anywhere] text-text"><?= e($descCompleta) ?></td>
-                                    <td class="py-2.5 px-3 text-center whitespace-nowrap">
-                                        <?= component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'info'] : ['label' => 'Despesa', 'variant' => 'neutral']) ?>
-                                    </td>
-                                    <td class="py-2.5 pl-3 text-center tabular-nums text-text whitespace-nowrap"><?= e(dinheiro($l->liquido)) ?></td>
+                    <?php // Versão Desktop / Tablet (tabela original) ?>
+                    <div class="dn-desktop-only overflow-x-auto">
+                        <table class="w-full border-collapse text-left text-sm" data-dn-tabela-lancamentos data-dn-sortable>
+                            <thead>
+                                <tr class="border-b border-border text-caption text-muted">
+                                    <th class="py-2 pr-3 text-left font-medium whitespace-nowrap" aria-sort="ascending">
+                                        <button type="button" data-dn-sort="vencimento" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Vencimento</span>
+                                            <span data-dn-sort-icon aria-hidden="true">↑</span>
+                                        </button>
+                                    </th>
+                                    <th class="py-2 px-3 text-left font-medium" aria-sort="none">
+                                        <button type="button" data-dn-sort="descricao" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Descrição</span>
+                                            <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                        </button>
+                                    </th>
+                                    <th class="py-2 px-3 text-center font-medium whitespace-nowrap" aria-sort="none">
+                                        <button type="button" data-dn-sort="tipo" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Tipo</span>
+                                            <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                        </button>
+                                    </th>
+                                    <th class="py-2 pl-3 text-center font-medium whitespace-nowrap" aria-sort="none">
+                                        <button type="button" data-dn-sort="valor" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Valor</span>
+                                            <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                        </button>
+                                    </th>
                                 </tr>
-                            <?php } ?>
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody class="divide-y divide-border/60">
+                                <?php foreach ($dnLancamentosPendentes as $l) {
+                                    $vencIso = substr((string) $l->data_vencimento, 0, 10);
+                                    $vencido = $vencIso < $hoje;
+                                    $descCompleta = trim((string) $l->descricao . ((string) $l->cliente_fornecedor !== '' ? ' · ' . $l->cliente_fornecedor : ''));
+                                    $urlLanc = site_url('financeiro/editar/' . (int) ($l->idLancamentos ?? 0));
+                                ?>
+                                    <tr
+                                        data-dn-href="<?= e($urlLanc) ?>"
+                                        data-sort-vencimento="<?= e($vencIso) ?>"
+                                        data-sort-descricao="<?= e(mb_strtolower($descCompleta)) ?>"
+                                        data-sort-tipo="<?= e(mb_strtolower((string) $l->tipo)) ?>"
+                                        data-sort-valor="<?= e(number_format((float) $l->liquido, 2, '.', '')) ?>"
+                                        tabindex="0"
+                                        role="link"
+                                        aria-label="<?= e('Editar lançamento ' . $descCompleta . ' em nova aba') ?>"
+                                        class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
+                                    >
+                                        <td class="py-2.5 pr-3 text-left tabular-nums whitespace-nowrap">
+                                            <?php if ($vencido) { ?>
+                                                <?= component('pill-status', ['label' => 'Vencido · ' . dataBr($l->data_vencimento), 'variant' => 'warning']) ?>
+                                            <?php } else { ?>
+                                                <span class="text-muted"><?= e(dataBr($l->data_vencimento)) ?></span>
+                                            <?php } ?>
+                                        </td>
+                                        <td class="py-2.5 px-3 text-left min-w-40 [overflow-wrap:anywhere] text-text"><?= e($descCompleta) ?></td>
+                                        <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                                            <?= component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'info'] : ['label' => 'Despesa', 'variant' => 'neutral']) ?>
+                                        </td>
+                                        <td class="py-2.5 pl-3 text-center tabular-nums text-text whitespace-nowrap"><?= e(dinheiro($l->liquido)) ?></td>
+                                    </tr>
+                                <?php } ?>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <?php // Versão Mobile (cartões de 2 linhas, sem scroll horizontal) ?>
+                    <div class="dn-mobile-only dn-mobile-list" data-dn-lancamentos-mobile>
+                        <?php foreach ($dnLancamentosPendentes as $l) {
+                            $vencIso = substr((string) $l->data_vencimento, 0, 10);
+                            $vencido = $vencIso < $hoje;
+                            $descCompleta = trim((string) $l->descricao . ((string) $l->cliente_fornecedor !== '' ? ' · ' . $l->cliente_fornecedor : ''));
+                            $urlLanc = site_url('financeiro/editar/' . (int) ($l->idLancamentos ?? 0));
+                        ?>
+                            <div
+                                class="dn-mobile-card"
+                                data-dn-href="<?= e($urlLanc) ?>"
+                                data-sort-vencimento="<?= e($vencIso) ?>"
+                                data-sort-descricao="<?= e(mb_strtolower($descCompleta)) ?>"
+                                data-sort-tipo="<?= e(mb_strtolower((string) $l->tipo)) ?>"
+                                data-sort-valor="<?= e(number_format((float) $l->liquido, 2, '.', '')) ?>"
+                                tabindex="0"
+                                role="link"
+                                aria-label="<?= e('Editar lançamento ' . $descCompleta . ' em nova aba') ?>"
+                            >
+                                <div class="dn-card-row">
+                                    <span class="dn-card-title"><?= e($descCompleta) ?></span>
+                                </div>
+                                <div class="dn-card-row">
+                                    <span class="dn-card-left dn-card-meta">
+                                        <?php if ($vencido) { ?>
+                                            <?= component('pill-status', ['label' => 'Venc. ' . dataBr($l->data_vencimento), 'variant' => 'warning']) ?>
+                                        <?php } else { ?>
+                                            <span><?= e(dataBr($l->data_vencimento)) ?></span>
+                                        <?php } ?>
+                                        <span>–</span>
+                                        <?= component('pill-status', $l->tipo === 'receita' ? ['label' => 'Receita', 'variant' => 'info'] : ['label' => 'Despesa', 'variant' => 'neutral']) ?>
+                                    </span>
+                                    <?php if ($dnPodeVerValores) { ?>
+                                        <span class="dn-card-right dn-card-valor"><?= e(dinheiro($l->liquido)) ?></span>
+                                    <?php } ?>
+                                </div>
+                            </div>
+                        <?php } ?>
+                    </div>
                 <?php } ?>
             </div>
         </section>
