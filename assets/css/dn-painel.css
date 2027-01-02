@@ -41,7 +41,7 @@ p.dn-oculto,
     display: none !important;
 }
 
-/* Balanço: mantém exatamente como está no celular */
+/* Balanço: mantém exatamente os tamanhos no celular */
 .dn-balanco-label {
     font-size: 11px;
     line-height: 1.3;
@@ -55,6 +55,22 @@ p.dn-oculto,
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     margin: 2px 0 0 0;
+}
+
+/* Cores do Balanço (Celular, Tablet e PC) seguindo o padrão do sistema */
+.dn-balanco-receita .dn-balanco-label,
+.dn-balanco-receita .dn-balanco-valor {
+    color: var(--color-success, #16a34a);
+}
+
+.dn-balanco-despesa .dn-balanco-label,
+.dn-balanco-despesa .dn-balanco-valor {
+    color: var(--color-warning, #d97706);
+}
+
+.dn-balanco-saldo .dn-balanco-label,
+.dn-balanco-saldo .dn-balanco-valor {
+    color: var(--color-info, #2563eb);
 }
 
 /* Tablet e PC (>= 640px): títulos mantidos, valores reduzidos para 50% da anterior */
@@ -124,7 +140,7 @@ p.dn-oculto,
     }
 }
 
-/* Cartões mobile de Pedidos com Pendências e Lançamentos Pendentes */
+/* Cartões mobile (Pedidos, Lançamentos e Estoque) */
 .dn-mobile-list {
     display: flex;
     flex-direction: column;
