@@ -1,29 +1,5 @@
 (function () {
-    // 0) Oculta botão "+ Nova OS" e item "Área do Cliente" no topo/menu do usuário (sem mexer no core)
-    function initHideTopbarItems() {
-        function esconderItens() {
-            var elementos = document.querySelectorAll('header a, header button, nav a, nav button, [role="menu"] a, [role="menu"] button, [data-menu] a');
-            elementos.forEach(function (el) {
-                var txt = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-                var href = (el.getAttribute('href') || '').toLowerCase();
-                if (
-                    txt === '+ nova os' ||
-                    txt === 'nova os' ||
-                    txt === 'área do cliente' ||
-                    txt === 'area do cliente' ||
-                    href.indexOf('mine') !== -1 && txt.indexOf('cliente') !== -1
-                ) {
-                    el.classList.add('dn-oculto');
-                }
-            });
-        }
-
-        esconderItens();
-        var obs = new MutationObserver(esconderItens);
-        obs.observe(document.body, { childList: true, subtree: true });
-    }
-
-    // 1) Agenda: renomeia "OS X" -> "Pedido 001 - Nome - Etapa" + modo Lista recolhido por dia
+    // 1) Agenda: renomeia "OS X" -> "Pedido 001 - Nome - Etapa" + modo Lista (primeiros 5 dias expandidos)
     function initAgendaEnhancements() {
         var agenda = document.querySelector('.painel-agenda');
         if (!agenda) return;
@@ -80,20 +56,23 @@
 
             var rows = listTable.querySelectorAll('tbody > tr');
             var diaAtual = null;
+            var diaIndex = -1;
 
             rows.forEach(function (tr) {
                 if (tr.classList.contains('fc-list-day')) {
                     diaAtual = tr;
+                    diaIndex++;
                     if (!tr.hasAttribute('data-dn-day-init')) {
+                        var expandirPorPadrao = diaIndex < 5;
                         tr.setAttribute('data-dn-day-init', '1');
-                        tr.setAttribute('data-dn-expanded', '0');
+                        tr.setAttribute('data-dn-expanded', expandirPorPadrao ? '1' : '0');
 
                         var cushion = tr.querySelector('.fc-list-day-cushion');
                         if (cushion && !cushion.querySelector('.dn-agenda-toggle-icon')) {
                             var icon = document.createElement('span');
                             icon.className = 'dn-agenda-toggle-icon';
                             icon.setAttribute('aria-hidden', 'true');
-                            icon.textContent = '+';
+                            icon.textContent = expandirPorPadrao ? '−' : '+';
                             cushion.appendChild(icon);
                         }
                     }
@@ -146,7 +125,6 @@
             if (!select) return;
             var target = String(select.value || '__todos__').trim();
 
-            // Filtra tabela desktop
             var tabela = document.querySelector('table[data-dn-tabela-pedidos]');
             var visiveisDesk = 0;
             if (tabela) {
@@ -159,7 +137,6 @@
                 });
             }
 
-            // Filtra cartões mobile
             var listaMob = document.querySelector('[data-dn-pedidos-mobile]');
             var visiveisMob = 0;
             if (listaMob) {
@@ -267,7 +244,6 @@
             });
         }
 
-        // Ordenação mobile via dropdown
         document.addEventListener('change', function (e) {
             var select = e.target;
             if (!select || select.tagName !== 'SELECT') return;
@@ -348,7 +324,6 @@
         });
     }
 
-    initHideTopbarItems();
     initAgendaEnhancements();
     initStatusFilter();
     initSort();
