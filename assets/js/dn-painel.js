@@ -1,6 +1,30 @@
 (function () {
-    // 1) Renomeia "OS X" -> "Pedido 001 - Nome - Etapa" na Agenda (Mês e Lista)
-    function initAgendaRename() {
+    // 0) Oculta botão "+ Nova OS" e item "Área do Cliente" no topo/menu do usuário (sem mexer no core)
+    function initHideTopbarItems() {
+        function esconderItens() {
+            var elementos = document.querySelectorAll('header a, header button, nav a, nav button, [role="menu"] a, [role="menu"] button, [data-menu] a');
+            elementos.forEach(function (el) {
+                var txt = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                var href = (el.getAttribute('href') || '').toLowerCase();
+                if (
+                    txt === '+ nova os' ||
+                    txt === 'nova os' ||
+                    txt === 'área do cliente' ||
+                    txt === 'area do cliente' ||
+                    href.indexOf('mine') !== -1 && txt.indexOf('cliente') !== -1
+                ) {
+                    el.classList.add('dn-oculto');
+                }
+            });
+        }
+
+        esconderItens();
+        var obs = new MutationObserver(esconderItens);
+        obs.observe(document.body, { childList: true, subtree: true });
+    }
+
+    // 1) Agenda: renomeia "OS X" -> "Pedido 001 - Nome - Etapa" + modo Lista recolhido por dia
+    function initAgendaEnhancements() {
         var agenda = document.querySelector('.painel-agenda');
         if (!agenda) return;
 
@@ -20,7 +44,6 @@
         }
 
         function formatarTextoAgenda(txt) {
-            // Se ainda estiver como "OS X..." ou "Pedido X..."
             var match = txt.match(/\b(?:O\.?\s*S\.?|Pedido)\s*[:#-]?\s*(\d+)/i);
             if (!match) return txt;
 
@@ -51,39 +74,109 @@
             }
         }
 
-        trocarOsPorPedido(agenda);
+        function prepararModoListaRecolhido() {
+            var listTable = agenda.querySelector('.fc-list-table');
+            if (!listTable) return;
+
+            var rows = listTable.querySelectorAll('tbody > tr');
+            var diaAtual = null;
+
+            rows.forEach(function (tr) {
+                if (tr.classList.contains('fc-list-day')) {
+                    diaAtual = tr;
+                    if (!tr.hasAttribute('data-dn-day-init')) {
+                        tr.setAttribute('data-dn-day-init', '1');
+                        tr.setAttribute('data-dn-expanded', '0');
+
+                        var cushion = tr.querySelector('.fc-list-day-cushion');
+                        if (cushion && !cushion.querySelector('.dn-agenda-toggle-icon')) {
+                            var icon = document.createElement('span');
+                            icon.className = 'dn-agenda-toggle-icon';
+                            icon.setAttribute('aria-hidden', 'true');
+                            icon.textContent = '+';
+                            cushion.appendChild(icon);
+                        }
+                    }
+                } else if (tr.classList.contains('fc-list-event') && diaAtual) {
+                    var expandido = diaAtual.getAttribute('data-dn-expanded') === '1';
+                    tr.classList.toggle('dn-agenda-recolhido', !expandido);
+                }
+            });
+        }
+
+        function atualizarAgenda() {
+            trocarOsPorPedido(agenda);
+            prepararModoListaRecolhido();
+        }
+
+        atualizarAgenda();
 
         var observer = new MutationObserver(function () {
             observer.disconnect();
-            trocarOsPorPedido(agenda);
+            atualizarAgenda();
             observer.observe(agenda, { childList: true, subtree: true, characterData: true });
         });
         observer.observe(agenda, { childList: true, subtree: true, characterData: true });
+
+        // Clique no dia (modo Lista) expande ou recolhe somente aquele dia
+        agenda.addEventListener('click', function (e) {
+            var dayRow = e.target.closest('tr.fc-list-day');
+            if (!dayRow) return;
+
+            var expandido = dayRow.getAttribute('data-dn-expanded') === '1';
+            var novoEstado = !expandido;
+            dayRow.setAttribute('data-dn-expanded', novoEstado ? '1' : '0');
+
+            var icon = dayRow.querySelector('.dn-agenda-toggle-icon');
+            if (icon) icon.textContent = novoEstado ? '−' : '+';
+
+            var next = dayRow.nextElementSibling;
+            while (next && !next.classList.contains('fc-list-day')) {
+                if (next.classList.contains('fc-list-event')) {
+                    next.classList.toggle('dn-agenda-recolhido', !novoEstado);
+                }
+                next = next.nextElementSibling;
+            }
+        });
     }
 
-    // 2) Filtro instantâneo pelo dropdown de status em Pedidos com Pendências
+    // 2) Filtro instantâneo pelo dropdown de status em Pedidos com Pendências (Desktop + Mobile)
     function initStatusFilter() {
         function aplicarFiltro(select) {
             if (!select) return;
             var target = String(select.value || '__todos__').trim();
+
+            // Filtra tabela desktop
             var tabela = document.querySelector('table[data-dn-tabela-pedidos]');
-            if (!tabela) return;
+            var visiveisDesk = 0;
+            if (tabela) {
+                tabela.querySelectorAll('tbody tr[data-dn-status-id]').forEach(function (row) {
+                    var id = String(row.getAttribute('data-dn-status-id') || '').trim();
+                    var mostrar = (target === '__todos__' || target === '' || id === target);
+                    row.classList.toggle('dn-oculto', !mostrar);
+                    row.hidden = !mostrar;
+                    if (mostrar) visiveisDesk++;
+                });
+            }
 
-            var rows = tabela.querySelectorAll('tbody tr[data-dn-status-id]');
-            var visiveis = 0;
-
-            rows.forEach(function (row) {
-                var id = String(row.getAttribute('data-dn-status-id') || '').trim();
-                var mostrar = (target === '__todos__' || target === '' || id === target);
-                row.classList.toggle('dn-oculto', !mostrar);
-                row.hidden = !mostrar;
-                if (mostrar) visiveis++;
-            });
+            // Filtra cartões mobile
+            var listaMob = document.querySelector('[data-dn-pedidos-mobile]');
+            var visiveisMob = 0;
+            if (listaMob) {
+                listaMob.querySelectorAll('[data-dn-status-id]').forEach(function (card) {
+                    var id = String(card.getAttribute('data-dn-status-id') || '').trim();
+                    var mostrar = (target === '__todos__' || target === '' || id === target);
+                    card.classList.toggle('dn-oculto', !mostrar);
+                    card.hidden = !mostrar;
+                    if (mostrar) visiveisMob++;
+                });
+            }
 
             var vazio = document.querySelector('[data-dn-sem-resultado]');
             if (vazio) {
-                vazio.classList.toggle('dn-oculto', visiveis > 0);
-                vazio.hidden = visiveis > 0;
+                var temAlgum = (visiveisDesk > 0 || visiveisMob > 0);
+                vazio.classList.toggle('dn-oculto', temAlgum);
+                vazio.hidden = temAlgum;
             }
         }
 
@@ -102,10 +195,32 @@
         });
     }
 
-    // 3) Ordenação genérica ascendente/descendente (Pedidos com Pendências + Lançamentos Pendentes)
+    // 3) Ordenação (Desktop por clique no cabeçalho + Mobile por dropdown)
     function initSort() {
         var estadoPorTabela = new WeakMap();
         var lastSortTs = 0;
+
+        function compararElementos(a, b, key, dir) {
+            var isNumeric = (key === 'num' || key === 'total' || key === 'status-ordem' || key === 'valor');
+            var isDate = (key === 'entrada' || key === 'atualizado' || key === 'vencimento');
+
+            var valA = a.getAttribute('data-sort-' + key) || '';
+            var valB = b.getAttribute('data-sort-' + key) || '';
+
+            if (isNumeric) {
+                var numA = parseFloat(valA) || 0;
+                var numB = parseFloat(valB) || 0;
+                return dir === 'asc' ? numA - numB : numB - numA;
+            }
+
+            if (isDate) {
+                if (!valA && valB) return 1;
+                if (valA && !valB) return -1;
+            }
+
+            var cmp = valA.localeCompare(valB, 'pt-BR');
+            return dir === 'asc' ? cmp : -cmp;
+        }
 
         function applySort(btn) {
             var now = Date.now();
@@ -144,32 +259,37 @@
             }
 
             var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
-            var isNumeric = (key === 'num' || key === 'total' || key === 'status-ordem' || key === 'valor');
-            var isDate = (key === 'entrada' || key === 'atualizado' || key === 'vencimento');
-
             rows.sort(function (a, b) {
-                var valA = a.getAttribute('data-sort-' + key) || '';
-                var valB = b.getAttribute('data-sort-' + key) || '';
-
-                if (isNumeric) {
-                    var numA = parseFloat(valA) || 0;
-                    var numB = parseFloat(valB) || 0;
-                    return estado.dir === 'asc' ? numA - numB : numB - numA;
-                }
-
-                if (isDate) {
-                    if (!valA && valB) return 1;
-                    if (valA && !valB) return -1;
-                }
-
-                var cmp = valA.localeCompare(valB, 'pt-BR');
-                return estado.dir === 'asc' ? cmp : -cmp;
+                return compararElementos(a, b, key, estado.dir);
             });
-
             rows.forEach(function (row) {
                 tbody.appendChild(row);
             });
         }
+
+        // Ordenação mobile via dropdown
+        document.addEventListener('change', function (e) {
+            var select = e.target;
+            if (!select || select.tagName !== 'SELECT') return;
+            var targetSelector = select.getAttribute('data-dn-mobile-sort');
+            if (!targetSelector) return;
+
+            var container = document.querySelector(targetSelector);
+            if (!container) return;
+
+            var parts = String(select.value || '').split(':');
+            var key = parts[0];
+            var dir = parts[1] || 'asc';
+            if (!key) return;
+
+            var cards = Array.prototype.slice.call(container.querySelectorAll('.dn-mobile-card'));
+            cards.sort(function (a, b) {
+                return compararElementos(a, b, key, dir);
+            });
+            cards.forEach(function (card) {
+                container.appendChild(card);
+            });
+        });
 
         document.addEventListener('click', function (e) {
             var btn = e.target.closest('table[data-dn-sortable] thead button[data-dn-sort]');
@@ -186,13 +306,13 @@
         });
     }
 
-    // 4) Linha inteira clicável em Pedidos, Lançamentos Pendentes e Pendências no Estoque (abre em nova aba)
+    // 4) Linha/cartão clicável em Pedidos, Lançamentos Pendentes e Estoque (abre em nova aba)
     function initRowClick() {
         document.addEventListener('click', function (e) {
             if (e.target.closest('thead') || e.target.closest('a, button, select, input')) return;
-            var row = e.target.closest('tr[data-dn-href]');
-            if (!row) return;
-            var url = row.getAttribute('data-dn-href');
+            var item = e.target.closest('[data-dn-href]');
+            if (!item) return;
+            var url = item.getAttribute('data-dn-href');
             if (url) {
                 window.open(url, '_blank', 'noopener,noreferrer');
             }
@@ -200,10 +320,10 @@
 
         document.addEventListener('keydown', function (e) {
             if (e.key !== 'Enter' && e.key !== ' ') return;
-            var row = e.target.closest('tr[data-dn-href]');
-            if (!row) return;
+            var item = e.target.closest('[data-dn-href]');
+            if (!item) return;
             e.preventDefault();
-            var url = row.getAttribute('data-dn-href');
+            var url = item.getAttribute('data-dn-href');
             if (url) {
                 window.open(url, '_blank', 'noopener,noreferrer');
             }
@@ -228,7 +348,8 @@
         });
     }
 
-    initAgendaRename();
+    initHideTopbarItems();
+    initAgendaEnhancements();
     initStatusFilter();
     initSort();
     initRowClick();
