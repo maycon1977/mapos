@@ -292,38 +292,38 @@ if (! empty($pode['balanco'])) {
                         <thead>
                             <tr class="border-b border-border text-caption text-muted">
                                 <th class="py-2 pr-3 font-medium" aria-sort="descending">
-                                    <button type="button" data-dn-sort="num" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                    <button type="button" data-dn-sort="num" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
                                         <span>Nº</span>
                                         <span data-dn-sort-icon aria-hidden="true">↓</span>
                                     </button>
                                 </th>
                                 <th class="py-2 px-3 font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="cliente" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                    <button type="button" data-dn-sort="cliente" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
                                         <span>Cliente</span>
                                         <span data-dn-sort-icon aria-hidden="true">↕</span>
                                     </button>
                                 </th>
                                 <th class="py-2 px-3 font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="status-ordem" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                    <button type="button" data-dn-sort="status-ordem" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
                                         <span>Status</span>
                                         <span data-dn-sort-icon aria-hidden="true">↕</span>
                                     </button>
                                 </th>
                                 <th class="py-2 px-3 text-right font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="entrada" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                    <button type="button" data-dn-sort="entrada" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
                                         <span>Início</span>
                                         <span data-dn-sort-icon aria-hidden="true">↕</span>
                                     </button>
                                 </th>
                                 <th class="py-2 px-3 text-right font-medium" aria-sort="none">
-                                    <button type="button" data-dn-sort="atualizado" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                    <button type="button" data-dn-sort="atualizado" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
                                         <span>Atualizado em</span>
                                         <span data-dn-sort-icon aria-hidden="true">↕</span>
                                     </button>
                                 </th>
                                 <?php if ($dnPodeVerValores) { ?>
                                     <th class="py-2 pl-3 text-right font-medium" aria-sort="none">
-                                        <button type="button" data-dn-sort="total" class="inline-flex cursor-pointer items-center gap-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                        <button type="button" data-dn-sort="total" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
                                             <span>Total</span>
                                             <span data-dn-sort-icon aria-hidden="true">↕</span>
                                         </button>
@@ -401,7 +401,7 @@ if (! empty($pode['balanco'])) {
         </section>
     <?php } ?>
 
-    <?php // 4) Balanço com 1 quadro único em <table> para garantir Receitas, Despesas e Saldo na mesma linha no mobile e PC ?>
+    <?php // 4) Balanço com 1 quadro único em <table> centralizado (celular ideal, tablet/PC 50%+ maior) ?>
     <?php if (! empty($pode['balanco'])) {
         $dnReceitasAno = array_sum($balanco['receitas']);
         $dnDespesasAno = array_sum($balanco['despesas']);
@@ -432,17 +432,17 @@ if (! empty($pode['balanco'])) {
                     <table class="w-full table-fixed border-collapse">
                         <tbody>
                             <tr class="divide-x divide-border">
-                                <td class="px-2 py-2 sm:px-4 sm:py-3 align-top">
-                                    <p class="truncate text-[11px] sm:text-caption text-muted">Receitas</p>
-                                    <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnReceitasAno)) ?></p>
+                                <td class="px-2 py-2.5 sm:px-5 sm:py-4 text-center align-middle">
+                                    <p class="truncate text-[11px] sm:text-base text-muted">Receitas</p>
+                                    <p class="text-xs sm:text-2xl md:text-3xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnReceitasAno)) ?></p>
                                 </td>
-                                <td class="px-2 py-2 sm:px-4 sm:py-3 align-top">
-                                    <p class="truncate text-[11px] sm:text-caption text-muted">Despesas</p>
-                                    <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnDespesasAno)) ?></p>
+                                <td class="px-2 py-2.5 sm:px-5 sm:py-4 text-center align-middle">
+                                    <p class="truncate text-[11px] sm:text-base text-muted">Despesas</p>
+                                    <p class="text-xs sm:text-2xl md:text-3xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnDespesasAno)) ?></p>
                                 </td>
-                                <td class="px-2 py-2 sm:px-4 sm:py-3 align-top">
-                                    <p class="truncate text-[11px] sm:text-caption text-muted"><?= e('Saldo ' . $ano) ?></p>
-                                    <p class="text-xs sm:text-heading-md font-semibold tabular-nums text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
+                                <td class="px-2 py-2.5 sm:px-5 sm:py-4 text-center align-middle">
+                                    <p class="truncate text-[11px] sm:text-base text-muted"><?= e('Saldo ' . $ano) ?></p>
+                                    <p class="text-xs sm:text-2xl md:text-3xl font-semibold tabular-nums text-text"><?= e(dinheiro($dnSaldoAno)) ?></p>
                                 </td>
                             </tr>
                         </tbody>
