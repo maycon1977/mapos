@@ -265,7 +265,7 @@ if (! empty($pode['balanco'])) {
         </section>
 
         <?php // 2) Pedidos com Pendências ?>
-        <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-os">
+        <section class="<?= e($caixa) ?> dn-sem-marcador min-w-0" aria-labelledby="titulo-lista-os">
             <div class="dn-pedidos-header">
                 <h2 id="titulo-lista-os" class="text-heading-sm text-text dn-pedidos-title">Pedidos com Pendências</h2>
                 <div class="dn-pedidos-controls">
@@ -435,7 +435,7 @@ if (! empty($pode['balanco'])) {
 
     <?php // 3) Lançamentos Pendentes ?>
     <?php if (! empty($pode['lancamentos'])) { ?>
-        <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-lancamentos">
+        <section class="<?= e($caixa) ?> dn-sem-marcador min-w-0" aria-labelledby="titulo-lista-lancamentos">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h2 id="titulo-lista-lancamentos" class="text-heading-sm text-text">Lançamentos Pendentes</h2>
                 <div class="dn-mobile-only">
@@ -453,7 +453,7 @@ if (! empty($pode['balanco'])) {
                 <?php if ($dnLancamentosPendentes === []) { ?>
                     <?= component('empty-state', ['title' => 'Nenhum lançamento pendente', 'message' => 'Receitas a receber e despesas a pagar aparecem aqui.', 'icon' => 'circle-dollar-sign', 'class' => 'border-0']) ?>
                 <?php } else { ?>
-                    <?php // Versão Desktop / Tablet (tabela original, sem texto "Vencido") ?>
+                    <?php // Versão Desktop / Tablet (tabela original, sem texto "Vencido" e sem marcador) ?>
                     <div class="dn-desktop-only overflow-x-auto">
                         <table class="w-full border-collapse text-left text-sm" data-dn-tabela-lancamentos data-dn-sortable>
                             <thead>
@@ -520,7 +520,7 @@ if (! empty($pode['balanco'])) {
                         </table>
                     </div>
 
-                    <?php // Versão Mobile (cartões de 2 linhas, sem "em" e sem "Venc.") ?>
+                    <?php // Versão Mobile (cartões de 2 linhas, sem "em", sem "Venc." e sem marcador) ?>
                     <div class="dn-mobile-only dn-mobile-list" data-dn-lancamentos-mobile>
                         <?php foreach ($dnLancamentosPendentes as $l) {
                             $vencIso = substr((string) $l->data_vencimento, 0, 10);
@@ -585,7 +585,7 @@ if (! empty($pode['balanco'])) {
             </div>
 
             <?php if (! empty($pode['lancamentos'])) { ?>
-                <div class="mt-4 overflow-hidden rounded-lg border border-border bg-surface-subtle/50">
+                <div class="mt-4 overflow-hidden rounded-lg border border-border">
                     <table class="w-full table-fixed border-collapse">
                         <tbody>
                             <tr class="divide-x divide-border">
@@ -628,7 +628,7 @@ if (! empty($pode['balanco'])) {
 
     <?php // 5) Pendências no Estoque ?>
     <?php if (! empty($pode['produtos'])) { ?>
-        <section class="<?= e($caixa) ?> min-w-0" aria-labelledby="titulo-lista-estoque">
+        <section class="<?= e($caixa) ?> dn-sem-marcador min-w-0" aria-labelledby="titulo-lista-estoque">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h2 id="titulo-lista-estoque" class="text-heading-sm text-text">Pendências no Estoque</h2>
                 <div class="dn-mobile-only">
@@ -644,13 +644,23 @@ if (! empty($pode['balanco'])) {
                 <?php if ($dnEstoqueCritico === []) { ?>
                     <?= component('empty-state', ['title' => 'Nenhum produto com estoque baixo', 'message' => 'Produtos no estoque mínimo ou abaixo aparecem aqui.', 'icon' => 'package', 'class' => 'border-0']) ?>
                 <?php } else { ?>
-                    <?php // Versão Desktop / Tablet ?>
+                    <?php // Versão Desktop / Tablet (com ordenação em Produto e Estoque Atual) ?>
                     <div class="dn-desktop-only overflow-x-auto">
-                        <table class="w-full border-collapse text-left text-sm" data-dn-tabela-estoque>
+                        <table class="w-full border-collapse text-left text-sm" data-dn-tabela-estoque data-dn-sortable>
                             <thead>
                                 <tr class="border-b border-border text-caption text-muted">
-                                    <th class="py-2 pr-3 text-left font-medium">Produto</th>
-                                    <th class="py-2 px-3 text-right font-medium whitespace-nowrap">Estoque Atual</th>
+                                    <th class="py-2 pr-3 text-left font-medium" aria-sort="none">
+                                        <button type="button" data-dn-sort="produto" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Produto</span>
+                                            <span data-dn-sort-icon aria-hidden="true">↕</span>
+                                        </button>
+                                    </th>
+                                    <th class="py-2 px-3 text-right font-medium whitespace-nowrap" aria-sort="ascending">
+                                        <button type="button" data-dn-sort="estoque" class="inline-flex touch-manipulation cursor-pointer items-center gap-1 py-1 font-medium text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring">
+                                            <span>Estoque Atual</span>
+                                            <span data-dn-sort-icon aria-hidden="true">↑</span>
+                                        </button>
+                                    </th>
                                     <th class="py-2 px-3 text-right font-medium whitespace-nowrap">Estoque Recomendado</th>
                                     <th class="py-2 pl-3 text-center font-medium whitespace-nowrap">Situação</th>
                                 </tr>
@@ -658,19 +668,24 @@ if (! empty($pode['balanco'])) {
                             <tbody class="divide-y divide-border/60">
                                 <?php foreach ($dnEstoqueCritico as $p) {
                                     $urlProduto = site_url('produtos/visualizar/' . (int) $p->idProdutos);
+                                    $nomeProd = (string) $p->descricao;
+                                    $estAtual = (int) $p->estoque;
+                                    $estMin = (int) $p->estoqueMinimo;
                                 ?>
                                     <tr
                                         data-dn-href="<?= e($urlProduto) ?>"
+                                        data-sort-produto="<?= e(mb_strtolower($nomeProd)) ?>"
+                                        data-sort-estoque="<?= e((string) $estAtual) ?>"
                                         tabindex="0"
                                         role="link"
-                                        aria-label="<?= e('Visualizar produto ' . (string) $p->descricao . ' em nova aba') ?>"
+                                        aria-label="<?= e('Visualizar produto ' . $nomeProd . ' em nova aba') ?>"
                                         class="cursor-pointer hover:bg-surface-subtle/50 focus-visible:bg-surface-subtle/50 focus-visible:outline-none"
                                     >
-                                        <td class="py-2.5 pr-3 min-w-40 [overflow-wrap:anywhere] text-text font-medium"><?= e((string) $p->descricao) ?></td>
-                                        <td class="py-2.5 px-3 text-right tabular-nums text-text whitespace-nowrap"><?= e((string) (int) $p->estoque) ?></td>
-                                        <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= e((string) (int) $p->estoqueMinimo) ?></td>
+                                        <td class="py-2.5 pr-3 min-w-40 [overflow-wrap:anywhere] text-text font-medium"><?= e($nomeProd) ?></td>
+                                        <td class="py-2.5 px-3 text-right tabular-nums text-text whitespace-nowrap"><?= e((string) $estAtual) ?></td>
+                                        <td class="py-2.5 px-3 text-right tabular-nums text-muted whitespace-nowrap"><?= e((string) $estMin) ?></td>
                                         <td class="py-2.5 pl-3 text-center whitespace-nowrap">
-                                            <?= component('pill-status', (int) $p->estoque <= 0 ? ['label' => 'Sem estoque', 'variant' => 'warning'] : ['label' => 'Baixo', 'variant' => 'warning']) ?>
+                                            <?= component('pill-status', $estAtual <= 0 ? ['label' => 'Sem estoque', 'variant' => 'warning'] : ['label' => 'Baixo', 'variant' => 'warning']) ?>
                                         </td>
                                     </tr>
                                 <?php } ?>
